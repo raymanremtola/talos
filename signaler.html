@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://spjynaifckmkgtsipnvc.supabase.co; frame-src 'self'; form-action 'self'; base-uri 'none'"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Signaler un problème dans le bâtiment</title><link rel="icon" href="talos-embleme.svg" type="image/svg+xml"><link rel="stylesheet" href="commun.css"><link rel="stylesheet" href="simple.css"></head><body>
+<main class="porte"><div class="carte" style="max-width:600px"><div class="logos"><img class="v" src="logo.png" alt="Ville de Clichy-la-Garenne"><img class="t" src="talos-logo.svg" alt="Talos"></div>
+<div id="ok" hidden role="status"><h1>Merci, c'est transmis</h1><p>Votre signalement porte la référence <b id="ref"></b>. L'équipe de gestion de l'Hôtel de Ville le prend en charge.</p><button type="button" class="pri" id="encore">Signaler autre chose</button></div>
+<form id="s"><h1>Signaler un problème dans le bâtiment</h1><p class="mut">Panne, objet cassé, matériel manquant, propreté ou sécurité.</p><div class="alerte">Pour toute urgence, composez le 18 ou le 112.</div>
+<div class="gr"><label>Votre nom<input id="s-nom" required maxlength="80" autocomplete="name"></label><label>Votre service<input id="s-service" maxlength="100" list="svc"></label></div><datalist id="svc"></datalist>
+<label>Téléphone ou poste<small>Facultatif, pour vous joindre si besoin</small><input id="s-tel" type="tel" maxlength="40"></label>
+<label>Type de problème<select id="s-cat" required></select></label>
+<label>Décrivez le problème<textarea id="s-desc" rows="4" required maxlength="2000"></textarea></label>
+<div class="gr"><label>Niveau<select id="s-niveau" required></select></label><label>Type de lieu<select id="s-lieu"></select></label><label>Numéro de porte<input id="s-porte" maxlength="10"></label><label>Précision sur le lieu<input id="s-prec" maxlength="120"></label></div>
+<fieldset class="urgs" id="s-urg"><legend>Urgence</legend></fieldset>
+<label>Photo<small>Facultatif. Évitez d'y faire apparaître des personnes.</small><input id="s-photo" type="file" accept="image/*"></label>
+<div hidden><input id="s-site" tabindex="-1" autocomplete="off"></div>
+<button class="pri pl">Envoyer le signalement</button><p class="err" id="e" role="alert"></p>
+<p class="mut pt" style="margin:10px 0 0">Vos nom, service et téléphone servent seulement à traiter ce signalement. Ils sont lus par l'équipe de gestion de l'Hôtel de Ville.</p></form>
+</div></main><script src="config.js"></script><script src="catalog.js"></script><script src="formulaires.js"></script></body></html>

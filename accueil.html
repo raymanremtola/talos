@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://spjynaifckmkgtsipnvc.supabase.co; frame-src 'self'; form-action 'self'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talos · Accueil</title>
+<link rel="icon" href="talos-embleme.svg" type="image/svg+xml">
+<link rel="stylesheet" href="commun.css">
+<link rel="stylesheet" href="tabler.css">
+<style>
+:root{--bg:#050b14;--c1:#0c1624;--c2:#111f33;--ink:#f1f5fb;--line:#1d2f47;--mut:#8aa0b8;--brand:#0F70B7;--red:#E30613;--ok:#22c55e;--mar:#d946ef}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Lato,system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+.hide{display:none!important}
+.sy{display:flex;gap:10px;align-items:center;padding:10px 14px;font-size:14px;color:light-dark(#334155,#c3cfdc);background:transparent;color-scheme:light dark}.sy .dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;flex:none}.sy .dot.on{background:#16a34a}.sy .dot.err{background:#dc2626}
+.gnote{display:flex;gap:10px;align-items:center}
+/* Écran */
+.scr{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:18px 22px}
+.hd{display:flex;align-items:center;gap:18px}
+.hd .lg{height:48px;background:#fff;border-radius:10px;padding:5px 8px}
+.hd .tl{height:44px}
+.hd .ti0{border-left:1px solid var(--line);padding-left:18px}
+.hd h1{margin:0;font-size:clamp(22px,1.9vw,34px);font-weight:900}
+.hd p{margin:2px 0 0;color:var(--mut);font-size:clamp(13px,1vw,17px)}
+.clk{margin-left:auto;text-align:right}
+.clk b{font-size:clamp(40px,4vw,72px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.clk b s{text-decoration:none;font-size:.55em;color:#9fc3e6}
+.clk span{display:block;color:var(--mut);font-size:clamp(14px,1.1vw,19px);text-transform:capitalize}
+.bd{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;min-height:0}
+.rc{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;min-height:0}
+.col{background:var(--c1);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0}
+.col h2{display:flex;gap:9px;align-items:center;margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:clamp(15px,1.2vw,21px)}
+.col h2 em{margin-left:auto;font-style:normal;background:#ffffff14;border-radius:99px;padding:1px 10px;font-size:.85em}
+.ls{padding:10px;display:grid;gap:8px;align-content:start;overflow:hidden;min-height:0;flex:1;position:relative}
+.ls.roll .tr{animation:up var(--dur,30s) linear infinite}
+@keyframes up{0%,8%{transform:translateY(0)}100%{transform:translateY(var(--dy))}}
+.tr{display:grid;gap:8px}
+.r{display:grid;grid-template-columns:clamp(84px,7vw,128px) minmax(0,1fr);gap:16px;align-items:start;padding:12px 14px;border-radius:10px;border-left:5px solid #2b6cb0;background:var(--c2)}
+.r .t{font-weight:900;font-variant-numeric:tabular-nums;font-size:clamp(18px,1.4vw,24px);line-height:1.1;display:grid}
+.r .t small{font-size:.7em;font-weight:700;color:var(--mut)}
+.r .x{display:grid;gap:3px;min-width:0}
+.r .x b{font-size:clamp(16px,1.25vw,22px);line-height:1.25;font-weight:800}
+.r .x span{color:#b9c9da;font-size:clamp(13px,1vw,17px);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.r.big{padding:16px 18px}.r.big .t{font-size:clamp(26px,2.2vw,40px)}.r.big .x b{font-size:clamp(20px,1.7vw,30px)}.r.big .x span{font-size:clamp(15px,1.15vw,20px)}
+.r.res{border-left-color:#0d9488}.r.res .ty{color:#5eead4}.r.mar{border-left-color:var(--mar)}.r.cer{border-left-color:#f59e0b}.r.evt{border-left-color:#14b8a6}
+.r.now{border-left-color:var(--ok);background:#0d2a1b;box-shadow:inset 0 0 0 1px #22c55e66}.r.now .t{color:#4ade80}
+.r.next{box-shadow:inset 0 0 0 1px #3b9be666}.r.past{opacity:.4}
+.tag{font-style:normal;font-weight:900;font-size:clamp(11px,.85vw,14px);letter-spacing:.06em;text-transform:uppercase;justify-self:start;padding:2px 8px;border-radius:6px}
+.tag.g{background:var(--ok);color:#04210f}.tag.b{background:#1f5f9e}
+.ty{font-size:clamp(11px,.85vw,14px);font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#f0abfc}
+.r.mar .ty{color:#f0abfc}.r.cer .ty{color:#fcd34d}.r.evt .ty{color:#5eead4}.r.reu .ty{color:#93c5fd}
+.dh{color:#ffc27a;font-weight:900;text-transform:capitalize;font-size:clamp(14px,1.1vw,19px);padding:8px 2px 2px;border-bottom:1px solid var(--line)}
+.none{display:grid;place-items:center;text-align:center;gap:10px;padding:40px 16px;color:var(--mut)}
+.none i{font-size:52px;color:#3b9be6}.none b{font-size:clamp(20px,1.7vw,30px);color:var(--ink)}.none span{font-size:clamp(14px,1.1vw,19px);line-height:1.5}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:10px}
+.rm{background:var(--c2);border-radius:10px;padding:10px 12px;border-left:5px solid #334155;display:grid;gap:2px}
+.rm b{font-size:clamp(15px,1.1vw,19px)}.rm span{color:var(--mut);font-size:clamp(13px,.95vw,16px)}
+.rm.busy{border-left-color:var(--red);background:#2a1016}.rm.busy span{color:#fecaca}
+.rm.soon{border-left-color:#f59e0b}.rm.soon span{color:#fde68a}
+.ft{display:flex;gap:12px;align-items:center;color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.ft #who{color:#cfdbe8}.ft #who:not(:empty)::before{content:"·";margin-right:12px;color:var(--mut)}
+.ft .cl{margin-left:auto;display:flex;gap:6px;align-items:center;--claude-color:#cfdbe8;--claude-background:transparent}
+.ft .cl+button{margin-left:6px}
+.ft .dot{width:8px;height:8px;border-radius:50%;background:#475569}.ft .dot.on{background:var(--ok)}
+.ft a,.ft button{margin-left:auto;color:#9fc3e6;background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;text-decoration:none}
+.ft button+button{margin-left:6px}
+/* Gestion */
+.gs{min-height:100vh;background:light-dark(#f4f6f9,#0b1220);color:light-dark(#0f1b2d,#e7edf5);color-scheme:light dark;padding:20px}
+.gs .card{background:light-dark(#fff,#121b2b);border:1px solid light-dark(#e3e8ef,#24324a);border-radius:14px;padding:16px;margin-bottom:16px}
+.gs h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px}
+.gs .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.gs label{display:grid;gap:4px;font-size:13px;font-weight:700;color:light-dark(#334155,#c3cfdc)}
+.gs input,.gs select,.gs textarea{padding:9px 10px;border-radius:9px;border:1px solid light-dark(#cbd5e1,#2b3b55);background:light-dark(#fff,#0f1828);color:inherit}
+.gs .wide{grid-column:1/-1}
+.gs .act{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.gs .btn{border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;background:light-dark(#eef2f6,#1c2940);color:inherit;display:inline-flex;gap:6px;align-items:center}
+.gs .btn.pr{background:#0F70B7;color:#fff}.gs .btn.dan{color:#d70f1d}.gs .btn.armed{background:#d70f1d;color:#fff}
+.gs table{width:100%;border-collapse:collapse;font-size:14px}
+.gs th,.gs td{text-align:left;padding:8px;border-bottom:1px solid light-dark(#eef2f6,#1c2940);vertical-align:top}
+.gs th{font-size:12px;text-transform:uppercase;color:light-dark(#64748b,#8fa1b6)}
+.gs .mut{color:light-dark(#64748b,#8fa1b6);font-size:13px}
+.gs .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:light-dark(#e8f2fb,#12304d)}
+.gs .pill.res{background:light-dark(#ccfbf1,#0c3330)}.gs .pill.mar{background:light-dark(#fae8ff,#3b1240)}.gs .pill.cer{background:light-dark(#fef3c7,#3a2a0c)}.gs .pill.evt{background:light-dark(#ccfbf1,#0c3330)}
+.gs .tabs{display:flex;gap:6px;margin-bottom:10px}.gs .tabs button[aria-pressed=true]{background:#0F70B7;color:#fff}
+.gs .msg{margin-top:8px;font-size:13px}
+@media(max-width:1100px){.scr{height:auto;min-height:100vh}.bd{grid-template-columns:1fr}.ls{overflow:visible}}
+.ls.roll:hover .tr{animation-play-state:paused}
+.cb,.ft #com-g{font:inherit;font-size:clamp(13px,.95vw,16px);color:#cfe3f6;background:#ffffff0f;border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer;justify-self:start;display:inline-flex;gap:6px;align-items:center;min-height:34px}
+.cb:hover{background:#ffffff1f}.cb.a{color:#fff;border-color:#3b9be6}.cb.nv{background:#b45309;border-color:#f59e0b;color:#fff}
+.gs .cb{color:inherit;background:light-dark(#eef2f6,#1c2940)}.gs .cb.nv{background:#b45309;color:#fff}
+.gs .carte-com{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#com{border:1px solid light-dark(#d3dde8,#2b3b55);border-radius:16px;padding:20px;width:min(560px,94vw);color-scheme:light dark;background:light-dark(#fff,#121b2b);color:light-dark(#0f1b2d,#e7edf5)}
+#com::backdrop{background:#000a}#com h2{margin:0 40px 2px 0;font-size:20px}#com p{margin:0 0 12px;color:light-dark(#55677c,#9db0c5)}
+#com-z{position:absolute;right:14px;top:14px}#com button{border:1px solid light-dark(#cbd5e1,#2b3b55);background:light-dark(#eef2f6,#1c2940);color:inherit;border-radius:9px;padding:8px 12px;font-weight:700;cursor:pointer}
+#com-l{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px;max-height:45vh;overflow:auto}#com-l li{background:light-dark(#f1f5f9,#0f1828);border-radius:10px;padding:10px 12px}#com-l li.nv{box-shadow:inset 4px 0 #f59e0b}#com-l div{white-space:pre-wrap;overflow-wrap:anywhere}#com-l small{color:light-dark(#55677c,#9db0c5)}#com-l .ac{display:flex;gap:6px;margin-top:8px}#com-l .ac button{font-size:13px;padding:5px 9px}#com-l .vide{background:none;color:light-dark(#55677c,#9db0c5);padding:4px 0}
+#com textarea{width:100%;padding:10px;border-radius:9px;border:1px solid light-dark(#9fb0c3,#3a4e6b);background:light-dark(#fff,#0f1828);color:inherit;font:inherit}#com .env{background:#0F70B7;border-color:#0F70B7;color:#fff;margin-top:8px}
+.ft .cpt{margin-left:6px;text-decoration:none}
+#com-pl{display:grid;gap:4px;margin-bottom:10px}#com input{padding:10px;border-radius:9px;border:1px solid light-dark(#9fb0c3,#3a4e6b);background:light-dark(#fff,#0f1828);color:inherit;font:inherit}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section class="scr" id="scr">
+  <header class="hd">
+    <img class="lg" src="logo.png" alt="Ville de Clichy">
+    <img class="tl" src="talos-logo-blanc.svg" alt="Talos">
+    <div class="ti0"><h1>Accueil · Salles et cérémonies</h1><p>Hôtel de Ville</p></div>
+    <div class="clk"><b id="clk">--:--</b><span id="dte"></span></div>
+  </header>
+  <div class="bd">
+    <div class="col"><h2><i class="ti ti-sun"></i><span id="t1">Aujourd'hui</span><em id="n1">0</em></h2><div class="ls" id="l1"></div></div>
+    <div class="rc">
+      <div class="col"><h2><i class="ti ti-door"></i>Les salles en ce moment</h2><div class="rooms" id="rooms"></div></div>
+      <div class="col"><h2><i class="ti ti-calendar-week"></i>À venir · 7 jours<em id="n2">0</em></h2><div class="ls" id="l2"></div></div>
+    </div>
+  </div>
+  <footer class="ft"><span class="dot" id="dot"></span><span id="sync">Connexion…</span><span id="who"></span><button type="button" id="com-g"></button><button type="button" id="fs"><i class="ti ti-maximize"></i> Plein écran</button><button type="button" id="go-g" class="hide"><i class="ti ti-pencil"></i> Gérer les réservations</button></footer>
+</section>
+
+<section class="sy hide" id="sy" aria-live="polite"><span class="dot" id="sy-dot"></span><span id="sy-t">Connexion à l'écran de l'accueil…</span></section>
+
+<section class="gs hide" id="gs">
+  <div class="card hide" id="g-note"><p class="gnote" style="margin:0"><i class="ti ti-info-circle"></i><span>Les réservations s'ajoutent et se modifient dans <b>l'agenda de Talos</b> : elles arrivent ici automatiquement.</span></p></div>
+  <div class="card" id="f-card">
+    <h2><i class="ti ti-calendar-plus"></i><span id="f-tt">Nouvelle réservation</span></h2>
+    <form id="f">
+      <div class="fg">
+        <label>Type<select id="f-ty"><option value="mariage">Mariage</option><option value="reunion">Réunion</option><option value="ceremonie">Cérémonie / réception</option><option value="evenement">Évènement</option><option value="autre">Autre</option></select></label>
+        <label class="wide">Intitulé<input id="f-t" required maxlength="200" placeholder="Ex. Mariage de M. … et de Mme …, Conseil municipal…"></label>
+        <label>Salle<input id="f-s" list="salles" required maxlength="120"></label>
+        <label>Date<input id="f-d" type="date" required></label>
+        <label>Heure de début<input id="f-h" type="time"></label>
+        <label>Heure de fin<input id="f-hf" type="time"></label>
+        <label>Jusqu'au (plusieurs jours)<input id="f-df" type="date"></label>
+        <label class="wide">Consignes pour l'accueil<textarea id="f-n" rows="2" maxlength="500" placeholder="Ex. accueillir les invités salle d'attente, prévoir 40 chaises…"></textarea></label>
+      </div>
+      <div class="act"><button class="btn pr" type="submit"><i class="ti ti-device-floppy"></i>Enregistrer</button><button class="btn" type="button" id="f-x">Annuler</button><span class="msg mut" id="f-m"></span></div>
+    </form>
+    <datalist id="salles"><option>Salle des mariages</option><option>Salle d'attente des mariages</option><option>Salle du conseil</option><option>Salle des commissions</option><option>Salle de réunion</option><option>Salle maquette</option><option>Salon d'honneur</option><option>Salons de l'Hôtel de Ville</option><option>Accueil</option></datalist>
+  </div>
+  <div class="card">
+    <h2><i class="ti ti-list"></i>Réservations<span class="mut" style="margin-left:auto;font-weight:400" id="who-g">Visibles sur l'écran de l'accueil</span></h2>
+    <div class="tabs" id="tabs"></div>
+    <p class="carte-com" id="com-gs"></p>
+    <table><thead><tr><th>Date</th><th>Heure</th><th>Intitulé</th><th>Salle</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+  <p class="mut"><button class="btn" type="button" id="go-s"><i class="ti ti-device-desktop"></i>Voir l'écran de l'accueil</button></p>
+</section>
+
+<dialog id="com"><button type="button" id="com-z" aria-label="Fermer">✕</button><h2 id="com-t"></h2><p id="com-s"></p><ul id="com-l"></ul><form id="com-f"><label id="com-pl"><b>Votre prénom</b><input id="com-p" maxlength="40" autocomplete="given-name"></label><label for="com-x"><b>Votre commentaire</b></label><textarea id="com-x" rows="3" maxlength="1000" required></textarea><button class="env" type="submit">Envoyer</button> <span id="com-m" role="status"></span></form></dialog>
+<script src="config.js"></script>
+<script src="shim.js"></script>
+<script type="module" src="accueil.js"></script>
+</body>
+</html>
