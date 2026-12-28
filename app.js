@@ -132,7 +132,7 @@ function render() {
   const v = S.view;
   if (v === "tableau") { renderDash(); renderJour(); } else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider();
   else if (v === "rapport") { renderRapport(); renderDash(); } else if (v === "equipe") renderEquipe(); else if (v === "travaux") renderTravaux(); else if (v === "reglages") renderReg(); else if (v === "qr") renderQR(); else if (v === "saisie") drawSummary();
-  const o = all().filter(t => t.statut === "nouveau").length; $("cnt").hidden = !o; $("cnt").textContent = o;
+  const o = sigs().filter(t => t.statut === "nouveau").length; $("cnt").hidden = !o; $("cnt").textContent = o;
   const dn = [...S.dm.values()].filter(x => x.statut === "nouvelle").length; $("cnt-dm").hidden = !dn; $("cnt-dm").textContent = dn;
   if (window.TALOS_MOI?.parking && $("nav-parking").hidden) {
     $("nav-parking").hidden = $("nav-parking2").hidden = false;
@@ -461,7 +461,7 @@ function renderDash() {
   const now = Date.now(), a = all(), o = a.filter(t => OPEN.has(t.statut)), d0 = new Date(); d0.setHours(0, 0, 0, 0);
   const k = [["bell-ringing", o.filter(t => t.statut === "nouveau").length, "À prendre en charge", "k6"], ["alert-triangle", o.filter(t => t.urg === 1).length, "Critiques ouverts", "k1"], ["hourglass", o.filter(t => t.statut === "attente" || t.statut === "travaux").length, "En attente ou travaux", "k2"], ["tool", o.filter(t => t.statut === "pris" || t.statut === "cours").length, "En intervention", ""], ["qrcode", a.filter(t => t.source === "qr" && t.createdAt >= d0.getTime()).length, "Reçus par QR aujourd'hui", ""], ["circle-check", a.filter(t => t.resolvedAt >= d0.getTime()).length, "Résolus aujourd'hui", "k5"]];
   $("t-kpi").innerHTML = k.map(([i, v, l, c]) => `<div class="kpi ${c}"><span class="ic"><i class="ti ti-${i}"></i></span><b>${v}</b><span>${l}</span></div>`).join("");
-  const pr = o.filter(t => t.statut === "nouveau" || t.urg <= 2 || isLate(t, now)).filter(t => t.statut !== "travaux" && t.statut !== "attente").sort(sortPrio).slice(0, 4);
+  const pr = o.filter(t => !isEvt(t)).filter(t => t.statut === "nouveau" || t.urg <= 2 || isLate(t, now)).filter(t => t.statut !== "travaux" && t.statut !== "attente").sort(sortPrio).slice(0, 4);
   $("t-prio").innerHTML = pr.map(t => rowT(t, now)).join("") || empty("mood-happy", S.loaded ? "Rien d'urgent pour l'instant." : "Chargement…");
   $("t-last").innerHTML = [...a].sort((x, y) => y.createdAt - x.createdAt).slice(0, 7).map(t => rowT(t, now)).join("") || empty("inbox", S.loaded ? 'Aucun signalement. <a href="#saisie">Saisir le premier</a> ou afficher le <a href="#qr">QR code</a>.' : "Chargement…");
   $("t-cat").innerHTML = bars(countBy(o, t => CAT[t.cat]?.nom).slice(0, 8));
@@ -885,7 +885,7 @@ const comsDe = id => S.com.filter(c => c.res === "g-" + id).sort((a, b) => a.t -
 const comNonLus = () => S.com.filter(c => !c.vu).sort((a, b) => a.t - b.t);
 const comEvt = c => c.res?.startsWith("g-") ? S.a.get(c.res.slice(2)) : null;
 const agOuvre = e => e.ext ? "" : e.trx ? `data-tx-edit="${esc(e.id)}"` : `data-ag-open="${esc(e.id)}"`;
-const agTri = (a, b) => (a.trx - b.trx) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
+const agTri = (a, b) => (a.trx - b.trx) || agLong(a) - agLong(b) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
 const agTout = () => [...agAll().map(e => ({ ...e, trx: false })), ...(S.accExt || []).map(e => ({ ...e, salle: e.s, ext: true, trx: false, type: "salle" })), ...agTrx()];
 function agLigne(e, s) {
   const long = agLong(e), n = e.trx || e.ext ? [] : comsDe(e.id), nv = n.some(c => !c.vu);
@@ -894,10 +894,12 @@ function agLigne(e, s) {
   return `<button type="button" class="jl" ${agOuvre(e)}><span class="jt">${quand}</span>${puce(e)}<span class="jx"><strong>${esc(titreDe(e))}</strong>${ou ? `<span>${ou}</span>` : ""}</span><span class="jm">${n.length ? `<em class="${nv ? "nv" : ""}"><i class="ti ti-message"></i>${n.length}<span> message${n.length > 1 ? "s" : ""}</span></em>` : ""}${e.trx || e.acc || e.ext ? '<i class="ti ti-eye" title="Visible par l\'accueil"></i>' : ""}</span></button>`;
 }
 const jourTitre = s => { const td = today(), dem = addDays(td, 1); return s === td ? `<b>Aujourd'hui</b> ${jourLong(s)}` : s === dem ? `<b>Demain</b> ${jourLong(s)}` : `<b>${maj(jourLong(s))}</b>${s.slice(0, 4) !== td.slice(0, 4) && s.slice(5, 7) > "02" ? " " + s.slice(0, 4) : ""}`; };
-const agJour = (s, l, vide) => `<section class="jr${s === today() ? " auj" : ""}"><h3><span>${jourTitre(s)}</span><button type="button" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${esc(jourLong(s))}" title="Ajouter ce jour-là"><i class="ti ti-plus"></i></button></h3>${l.sort(agTri).map(e => agLigne(e, s)).join("") || `<p class="rien">${vide || "Rien de prévu."}</p>`}</section>`;
+const deFond = (e, s) => !e.trx && agLong(e) && s > today() && s !== e.d && s !== e.df;
+const enCours = l => l.length ? `<p class="fond">Toujours en cours : ${l.map(e => e.ext ? esc(titreDe(e)) : `<button type="button" ${agOuvre(e)}>${esc(titreDe(e))}</button>`).join(" · ")}</p>` : "";
+const agJour = (s, l, vide) => `<section class="jr${s === today() ? " auj" : ""}"><h3><span>${jourTitre(s)}</span><button type="button" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${esc(jourLong(s))}" title="Ajouter ce jour-là"><i class="ti ti-plus"></i></button></h3>${l.filter(e => !deFond(e, s)).sort(agTri).map(e => agLigne(e, s)).join("") + enCours(l.filter(e => deFond(e, s))) || `<p class="rien">${vide || "Rien de prévu."}</p>`}</section>`;
 function agJours(L, de, max) {
   const fin = L.reduce((m, e) => (e.df || e.d) > m ? (e.df || e.d) : m, de), r = [];
-  for (let s = de, i = 0; s <= fin && r.length <= max && i < 800; s = addDays(s, 1), i++) { const l = L.filter(e => agOn(e, s)); if (l.length || s === today()) r.push([s, l]); }
+  for (let s = de, i = 0; s <= fin && r.length <= max && i < 800; s = addDays(s, 1), i++) { const l = L.filter(e => agOn(e, s)); if (l.some(e => !deFond(e, s) || s === de) || s === today()) r.push([s, l]); }
   return r;
 }
 function agChip(e, mini) {
@@ -942,9 +944,9 @@ function renderAgenda() {
 function renderJour() {
   const td = today(), L = agTout(), r = agJours(L, td, 3).slice(0, 3);
   $("j-prog").innerHTML = r.map(([s, l]) => agJour(s, l, "Rien de prévu aujourd'hui.")).join("");
-  const dm = [...S.dm.values()].filter(x => x.statut === "nouvelle").length, ms = comNonLus().length, nv = all().filter(t => t.statut === "nouveau").length;
+  const dm = [...S.dm.values()].filter(x => x.statut === "nouvelle").length, ms = comNonLus().length, nv = sigs().filter(t => t.statut === "nouveau").length, ev = all().filter(t => isEvt(t) && t.statut === "nouveau" && !t.assign).length;
   const late = [...S.p.values()].filter(p => pretOpen(p) && pretLate(p)).length, tr = agTrx().filter(t => t.df >= td && !t.qui).length, pk = S.pk || 0, s = n => n > 1 ? "s" : "";
-  const l = [[dm, "valider", "inbox", `demande${s(dm)} à valider`], [ms, "agenda", "message", `message${s(ms)} de l'accueil`], [nv, "demandes", "tool", `signalement${s(nv)} à prendre en charge`], [late, "materiel", "package-export", `prêt${s(late)} en retard`], [tr, "travaux", "calendar-event", `travaux sans entreprise indiquée`], [pk, "parking", "parking", `alerte${s(pk)} parking`]].filter(x => x[0]);
+  const l = [[dm, "valider", "inbox", `demande${s(dm)} à valider`], [ms, "agenda", "message", `message${s(ms)} de l'accueil`], [nv, "demandes", "tool", `signalement${s(nv)} à prendre en charge`], [ev, "equipe", "list-check", `tâche${s(ev)} de préparation à attribuer`], [late, "materiel", "package-export", `prêt${s(late)} en retard`], [tr, "travaux", "calendar-event", `travaux sans entreprise indiquée`], [pk, "parking", "parking", `alerte${s(pk)} parking`]].filter(x => x[0]);
   $("j-faire").innerHTML = l.map(([n, h, i, t]) => `<a href="#${h}"><b>${n}</b><span>${t}</span><i class="ti ti-chevron-right"></i></a>`).join("") || '<p class="rien">Rien en attente.</p>';
 }
 const AJ = { tableau: ["Ajouter", () => $("aj-dlg").showModal()], agenda: ["Ajouter à l'agenda", () => agOpen(null, { type: "rdv" })], demandes: ["Nouveau signalement", () => location.hash = "saisie"], equipe: ["Nouveau signalement", () => location.hash = "saisie"], travaux: ["Ajouter des travaux", () => txOpen()], materiel: ["Noter un prêt", () => pretForm(true)], valider: ["Ajouter", () => $("aj-dlg").showModal()] };
