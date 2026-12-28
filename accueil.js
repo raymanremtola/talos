@@ -39,8 +39,17 @@ function une(k, e, on, ou, av, serre) {
   const c = serre || e.t.length > 100 ? "s" : e.t.length > 52 ? "m" : "";
   return `<section class="${c}"><p class="k${on ? " on" : ""}">${esc(k)}</p><h2>${esc(e.t)}</h2><p class="ou"><b>${esc(e.s || "Salle à préciser")}</b>${ou ? " · " + esc(ou) : ""}</p>${e.n && !serre ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}${av == null ? "" : `<div class="av"><i style="width:${av}%"></i></div>`}${serre ? "" : comBtn(e.id)}</section>`;
 }
-function ajuste() { const u = $("une"); for (let k = 1; k >= .55; k -= .05) { u.style.fontSize = k + "em"; if (u.scrollHeight <= u.clientHeight + 1) break; } }
+function ajuste() { const u = $("une"), p = u.parentElement; for (const d of [false, true]) { p.classList.toggle("dense", d); for (let k = 1; k >= (d ? .55 : .8); k -= .05) { u.style.fontSize = k + "em"; if (u.scrollHeight <= u.clientHeight + 1) return; } } }
 addEventListener("resize", () => S.mode === "ecran" && ajuste());
+S.tra = new Map();
+const periode = e => { const a = dI(e.d), b = e.df ? dI(e.df) : null, m = x => x.toLocaleDateString("fr-FR", { month: "short" }); return !b ? `${a.getDate()} ${m(a)}` : a.getMonth() === b.getMonth() ? `${a.getDate()} au ${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} au ${b.getDate()} ${m(b)}`; };
+const quiTra = e => e.qui ? esc(e.qui) : "<i>Intervenant à préciser</i>";
+function renderTravaux(td, dem) {
+  const L = [...S.tra.values()].filter(e => (e.df || e.d) >= td).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t)), jour = L.filter(e => e.d <= td);
+  pose($("int"), jour.length ? `<p class="k">Travaux aujourd'hui</p>` + jour.slice(0, 3).map(e => `<div><b>${quiTra(e)}</b><span>${esc(e.t)}</span></div>`).join("") + (jour.length > 3 ? `<div><span>et ${jour.length - 3} autres, liste à droite</span></div>` : "") : "");
+  pose($("tra"), L.length ? `<h2>Travaux en cours et prévus</h2><div class="trl" id="tl" tabindex="0">` + L.map(e => { const on = e.d <= td; return `<article class="${on ? "on" : ""}"><div class="q">${on ? "<b>Aujourd'hui</b>" : e.d === dem ? "<b>Demain</b>" : `<b>${esc(periode(e))}</b>`}${on || e.d === dem ? (e.df && e.df > td ? `<small>jusqu'au ${esc(shortD(e.df))}</small>` : "") : `<small>${esc(e.df ? "" : dI(e.d).toLocaleDateString("fr-FR", { weekday: "long" }))}</small>`}</div><div><h3>${esc(e.t)}</h3><p>${esc([e.s, e.niv].filter(Boolean).join(" · ") || "Lieu à préciser")}</p>${e.n ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}</div><div class="w">${quiTra(e)}</div></article>`; }).join("") + "</div>" : "");
+}
+(async () => { const db = await window.claude.use("db"); db.collection("tra").onSnapshot(s => { S.tra = new Map(s.docs.map(d => [d.id, d.data()])); render(); }); })();
 
 function pose(el, html) { if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html; }
 
@@ -68,19 +77,19 @@ function renderScreen() {
     p += bloc(td, "Aujourd'hui", (past.length > 2 ? `<details class="fin"${S.finOuvert ? " open" : ""}><summary>${past.length} terminés aujourd'hui</summary>${passe}</details>` : passe) + T.filter(([, s]) => s === "now" || s === "avenir").map(([e, s]) => row(e, s)).join("") + jour.map(e => row(e, "jour")).join(""));
   }
   for (const d of [...new Set(S2.map(e => e.d))]) p += bloc(d, d === dem ? "Demain" : "", S2.filter(e => e.d === d).map(e => row(e, "avenir")).join(""));
-  ajuste();
+  renderTravaux(td, dem); ajuste();
   const el = $("lst"), y = el.scrollTop; pose(el, p || (S.ok ? `<p class="vd">Aucune réservation à venir.</p>` : "")); el.scrollTop = y;
 }
-{
-  let pause = Date.now() + 9000, sens = 1, pos = 0; const el = $("lst"), stop = () => { pause = Date.now() + 25000; };
-  for (const x of ["pointerdown", "pointermove", "wheel", "touchstart", "keydown"]) el.addEventListener(x, stop, { passive: true });
-  el.addEventListener("toggle", ev => { S.finOuvert = ev.target.open; stop(); }, true);
-  const lent = matchMedia("(prefers-reduced-motion: reduce)"); let av = 0;
-  const pas = t => { const dt = Math.min(60, t - av); av = t; const max = el.scrollHeight - el.clientHeight;
+function defile(trouve) {
+  let pause = Date.now() + 9000, sens = 1, pos = 0, av = 0, vu = null; const stop = () => { pause = Date.now() + 25000; }, lent = matchMedia("(prefers-reduced-motion: reduce)");
+  const pas = t => { const el = trouve(), dt = Math.min(60, t - av); av = t;
+    if (el !== vu) { vu = el; if (el) { for (const x of ["pointerdown", "pointermove", "wheel", "touchstart", "keydown"]) el.addEventListener(x, stop, { passive: true }); el.scrollTop = pos; } }
+    const max = el ? el.scrollHeight - el.clientHeight : 0;
     if (max > 4 && Date.now() > pause && !lent.matches && !$("com").open && S.mode === "ecran") { if (Math.abs(el.scrollTop - pos) > 2) pos = el.scrollTop; pos += sens * dt * .022 * (sens < 0 ? 6 : 1); pos = Math.max(0, Math.min(max, pos)); el.scrollTop = pos; if (pos <= 0 || pos >= max) { sens = pos <= 0 ? 1 : -1; pause = Date.now() + 9000; } }
     requestAnimationFrame(pas); };
-  requestAnimationFrame(pas);
+  requestAnimationFrame(pas); return stop;
 }
+{ const stop = defile(() => $("lst")); $("lst").addEventListener("toggle", ev => { S.finOuvert = ev.target.open; stop(); }, true); defile(() => $("tl")); }
 
 function renderGestion() {
   const td = iso(new Date()), A = all().sort(sortE);

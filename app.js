@@ -1020,7 +1020,7 @@ function txOpen(ref) {
   $("txf-cat").innerHTML = CATALOGUE.map(x => `<option value="${x.id}">${esc(x.nom)}</option>`).join("");
   $("txf-t").value = t?.sub || ""; $("txf-d").value = t?.datePrevue || ""; $("txf-df").value = t?.dateFin || "";
   $("txf-niv").value = t?.niveau || ""; $("txf-lieu").value = t?.lieu || ""; $("txf-prec").value = t?.prec || ""; $("txf-pr").value = t?.presta || "";
-  $("txf-cat").value = t?.cat || "bati"; $("txf-as").value = t?.assign || ""; $("txf-cout").value = t?.cout ?? ""; $("txf-desc").value = t?.desc || "";
+  $("txf-cat").value = t?.cat || "bati"; $("txf-as").value = t?.assign || ""; $("txf-cout").value = t?.cout ?? ""; $("txf-desc").value = t?.desc || ""; $("txf-accn").value = t?.accn || "";
   $("txf-del").hidden = $("txf-full").hidden = !t; $("txf-del").innerHTML = '<i class="ti ti-trash"></i>Supprimer'; delete $("txf-del").dataset.armed;
   $("txf-meta").textContent = t ? `${t.ref} · enregistré le ${fmtD(t.createdAt)}${t.nom ? " par " + t.nom : ""}` : "";
   if (!$("tx-dlg").open) $("tx-dlg").showModal(); setTimeout(() => $("txf-t").focus(), 30);
@@ -1031,7 +1031,7 @@ async function txSave(ev) {
   const d = v("txf-d"), df = d && v("txf-df") > d ? v("txf-df") : "";
   if (!d && v("txf-df")) return toast("Indiquez d'abord la date de début", "alert-triangle");
   const as = cleanName(v("txf-as")), cout = v("txf-cout") === "" ? null : +v("txf-cout");
-  const f = { sub, datePrevue: d || null, dateFin: df || null, niveau: v("txf-niv"), lieu: v("txf-lieu"), prec: v("txf-prec"), presta: v("txf-pr"), cat: v("txf-cat") || "bati", assign: as, cout, desc: v("txf-desc") };
+  const f = { sub, datePrevue: d || null, dateFin: df || null, niveau: v("txf-niv"), lieu: v("txf-lieu"), prec: v("txf-prec"), presta: v("txf-pr"), cat: v("txf-cat") || "bati", assign: as, cout, desc: v("txf-desc"), accn: v("txf-accn") };
   const t = S.txEdit ? S.t.get(S.txEdit) : null, now = Date.now();
   try {
     if (t) {
