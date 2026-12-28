@@ -493,6 +493,45 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
 .agr .tag.tk{background:#312e81;color:#c7d2fe}
 @media (max-width:720px){.tbl td.act .btn span{display:none}.x-top .small{flex-basis:100%}.sp-q{max-width:none;flex-basis:100%;margin:8px 0 0}}
 #nav-parking[hidden]{display:none!important}.vue-parking .content{padding:0;max-width:none}.vue-parking .gsearch,.vue-parking #top-new{display:none}#v-parking iframe{display:block;width:100%;height:calc(100dvh - 76px);border:0}@media(max-width:960px){#v-parking iframe{height:calc(100dvh - 130px)}}
+/* Menu réduit, agenda par jour : natures et couleurs communes avec l'écran de l'accueil */
+:root{--n-mariage:#b3246f;--n-reunion:#1a5fa6;--n-ceremonie:#6d3fa9;--n-evenement:#0c7560;--n-travaux:#a84a06;--n-rdv:#334155;--n-salle:#52606f;--n-autre:#52606f}
+.nat{display:inline-block;background:var(--n-autre);color:#fff;font-size:13px;font-weight:700;line-height:1.3;padding:4px 8px;border-radius:6px;text-align:center;white-space:nowrap}
+.n-mariage{background:var(--n-mariage)}.n-reunion{background:var(--n-reunion)}.n-ceremonie{background:var(--n-ceremonie)}.n-evenement{background:var(--n-evenement)}.n-travaux{background:var(--n-travaux)}.n-rdv{background:var(--n-rdv)}
+.side>a{font-size:15.5px;padding:11px 12px}.side>a .ti{font-size:21px}
+#nav-plus{margin-top:14px;border-top:1px solid #ffffff14;padding-top:10px}#nav-plus summary{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;cursor:pointer;font-weight:700;font-size:14px;color:#a9bdd2;list-style:none}#nav-plus summary::-webkit-details-marker{display:none}#nav-plus summary:hover{background:#ffffff0f}#nav-plus summary .ti{font-size:19px}#nav-plus[open] summary .fl{transform:rotate(180deg)}#nav-plus summary .fl{margin-inline-start:auto;font-size:16px}
+#nav-plus .bas a{font-weight:400;padding:8px 12px}#nav-plus .tel{display:none}
+.side{overflow-y:auto}
+.top .crumb,.gsearch{display:none}.top{min-height:66px}.top h1{font-size:24px}
+.vt{display:flex;gap:6px;margin-bottom:16px}.vt a{padding:9px 16px;border-radius:99px;text-decoration:none;font-weight:700;font-size:14px;color:var(--ink2);background:var(--surface);border:1px solid var(--line)}.vt a[aria-current]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.jr{margin-bottom:22px}.jr h3{display:flex;align-items:center;margin:0;padding:8px 8px 8px 16px;border-radius:8px;background:light-dark(#e4ebf2,#1c2940);font-size:16.5px;font-weight:400}.jr h3 b{font-weight:900}.jr.auj h3{background:#0F70B7;color:#fff}
+.jr h3 button{margin-left:auto;border:0;background:none;color:inherit;font-size:19px;width:36px;height:32px;border-radius:7px;cursor:pointer;opacity:.75}.jr h3 button:hover{background:#0002;opacity:1}
+.jl{display:grid;grid-template-columns:96px 122px minmax(0,1fr) auto;gap:0 18px;align-items:start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:none;color:var(--ink);font:inherit;padding:12px 16px;cursor:pointer}.jl:last-child{border-bottom:0}.jl:hover{background:light-dark(#f2f6fa,#18243a)}
+.jl .jt b{display:block;font-size:19px;font-weight:900;line-height:1.25}.jl .jt small{color:var(--mut);font-size:14px}.jl .jx strong{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}.jl .jx span{color:var(--mut);font-size:14.5px}.jl .jx b{color:var(--ink)}.jl .jx .mq{color:var(--p2)}
+.jl .jm{display:flex;gap:10px;align-items:center;color:var(--mut)}.jl .jm em{font-style:normal;font-size:13px;font-weight:700;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.jl .jm em.nv{background:#b45309;color:#fff;border-radius:99px;padding:3px 10px}
+.rien{margin:0;padding:14px 16px;color:var(--mut)}.suite{text-align:center;margin:0}
+.ag-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}.ag-outils .seg{margin-right:auto}.ag-outils input,.ag-outils select{width:auto;min-height:40px}.ag-outils #ag-q{width:210px}
+.ag-nav{margin-bottom:14px}.ag-nav b{font-size:18px;margin-left:8px}
+#ag-msg{background:light-dark(#fff7e8,#33270d);border-radius:12px;padding:14px 18px;margin-bottom:20px}#ag-msg h3{margin:0 0 4px;font-size:15.5px;display:flex;gap:8px;align-items:center}
+.ms{display:flex;gap:8px;align-items:center;padding:8px 0}.ms+.ms{border-top:1px solid #0000001a}.ms>div{flex:1;min-width:0}.ms b{display:block;overflow-wrap:anywhere}.ms small{color:var(--mut)}
+#agf-coms{background:light-dark(#fff7e8,#33270d);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.agc .nat{justify-self:start;font-size:11.5px;padding:2px 7px}.agc{border-left:0}.agc.mini{border-left:4px solid var(--c);display:flex;gap:5px}.agc.mini .tm:empty{display:none}.agc .tm{color:var(--ink)}
+.jour{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:36px;align-items:start}.jour h2{font-size:18px;font-weight:900;margin:0 0 12px;display:flex;align-items:center}.jour h2 a{margin-left:auto;font-size:14px}
+#j-faire{display:grid;margin-bottom:30px}#j-faire a{display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:16px}#j-faire a:hover{background:light-dark(#f2f6fa,#18243a)}#j-faire a b{font-size:22px;font-weight:900;color:var(--brand);min-width:28px}#j-faire .ti{margin-left:auto;color:var(--mut)}
+#aj-dlg{border:0;border-radius:18px;padding:22px;width:min(560px,94vw);background:var(--surface);color:var(--ink)}#aj-dlg::backdrop{background:#0009}#aj-dlg h2{margin:0 0 14px;font-size:21px;display:flex;align-items:center}#aj-dlg h2 button{margin-left:auto}
+#aj-dlg .ch{display:grid;gap:4px}#aj-dlg .ch button{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:11px;background:none;color:inherit;font:inherit;padding:12px;cursor:pointer}#aj-dlg .ch button:hover,#aj-dlg .ch button:focus-visible{background:light-dark(#edf3f8,#1c2940)}#aj-dlg .ch .ti{font-size:24px;width:46px;height:46px;border-radius:11px;display:grid;place-items:center;background:var(--brand-l);color:var(--brand);flex:none}#aj-dlg .ch b{display:block;font-size:17px}#aj-dlg .ch small{color:var(--mut);font-size:14px}
+.filtres{flex:0 0 auto}.filtres summary{cursor:pointer;font-weight:700;padding:9px 12px;color:var(--brand)}.filtres[open]{flex:1 1 100%}.filtres>div{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}.filtres select{width:auto}
+details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:15px}details.pd{margin:4px 0 12px}details.pd>summary{cursor:pointer;font-weight:700;color:var(--brand);padding:8px 0}
+#p-kpi,#x-kpi,.x-top,#s-sync,#ag-sync-card,#q-sync{display:none!important}
+@media(max-width:1100px){.jour{grid-template-columns:minmax(0,1fr);gap:24px}.jour>div:last-child{order:-1}#j-faire{margin-bottom:0}#j-urg{display:none}}
+@media(max-width:960px){
+ #toast{bottom:84px;width:max-content;max-width:92vw}
+ .side{overflow:visible;padding:4px 4px max(4px,env(safe-area-inset-bottom))}.side>a{flex:1 1 0;min-width:0;font-size:11px;padding:6px 2px}.side>a.gd{display:none}
+ #nav-plus{flex:1 1 0;margin:0;border:0;padding:0}#nav-plus summary{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px}#nav-plus summary .ti{font-size:22px}#nav-plus summary .fl{display:none}#nav-plus .tel{display:flex}#nav-plus #nav-parking2[hidden]{display:none}
+ #nav-plus .bas{position:fixed;left:0;right:0;bottom:62px;background:var(--side);border-radius:18px 18px 0 0;padding:14px 10px 18px;max-height:70vh;overflow:auto;box-shadow:0 -10px 40px #0007}#nav-plus .bas a{flex-direction:row;font-size:16px;gap:14px;padding:12px 16px;text-align:left}
+ .top h1{font-size:20px}#top-new span{display:inline}.top{min-height:56px}
+ .jl{grid-template-columns:62px minmax(0,1fr) auto;gap:5px 10px;padding:12px 8px}.jl .jt{grid-row:1/3}.jl .jt b{font-size:17px}.jl .jt small{font-size:12.5px;line-height:1.3;display:block}.jl .nat{justify-self:start}.jl .jx{grid-column:2/4;grid-row:2}.jl .jm{grid-column:3;grid-row:1}.jl .jm em span{display:none}
+ .ag-outils .seg{width:100%}.ag-outils .seg button{flex:1}.ag-outils #ag-q{flex:1 1 130px;width:auto}
+}
 </style>
 </head>
 <body>
@@ -511,25 +550,26 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
 <div id="app" class="app" hidden>
   <nav class="side" aria-label="Navigation">
     <div class="brand"><img class="tl" src="talos-logo-blanc.svg" alt="Talos"><small>Ville de Clichy-la-Garenne<br>Accueil et citoyenneté</small></div>
-    <div class="nav-t">Pilotage</div>
-    <a href="#tableau"><i class="ti ti-layout-dashboard"></i>Tableau de bord</a>
-    <a href="#demandes"><i class="ti ti-list-details"></i>Signalements<span class="cnt" id="cnt" hidden></span></a>
-    <a href="#saisie"><i class="ti ti-circle-plus"></i>Nouveau</a>
-    <a href="#equipe"><i class="ti ti-users-group"></i>Équipe et tâches</a>
-    <a href="#travaux"><i class="ti ti-calendar-event"></i>Travaux</a>
-    <a href="#materiel"><i class="ti ti-package-export"></i>Matériel prêté</a>
-    <a href="#agenda"><i class="ti ti-calendar-user"></i>Agenda et salles</a>
-    <a href="#valider"><i class="ti ti-inbox"></i>Demandes à valider<span class="cnt" id="cnt-dm" hidden></span></a>
-    <a href="#accueil"><i class="ti ti-building-community"></i>Accueil<span class="cnt" id="cnt-com" hidden title="Commentaires non lus"></span></a>
-    <a href="#parking" id="nav-parking" hidden><i class="ti ti-parking"></i>Parking<span class="cnt" id="cnt-pk" hidden title="Alertes prioritaires"></span></a>
-    <a href="#mur"><i class="ti ti-device-tv"></i>Écran d'affichage</a>
-    <a href="#rapport"><i class="ti ti-report-analytics"></i>Rapport</a>
-    <div class="nav-t">Paramètres</div>
-    <a href="#qr"><i class="ti ti-qrcode"></i>QR codes agents</a>
-    <a href="#catalogue"><i class="ti ti-books"></i>Catalogue</a>
-    <a href="#reglages"><i class="ti ti-settings"></i>Réglages</a>
-    <div id="apps" hidden></div>
-    <a href="liens.html" id="nav-liens" hidden><i class="ti ti-key"></i>Liens d'accès</a>
+    <a href="#tableau"><i class="ti ti-sun"></i>Aujourd'hui</a>
+    <a href="#agenda"><i class="ti ti-calendar"></i>Agenda<span class="cnt" id="cnt-com" hidden title="Nouveaux messages de l'accueil"></span></a>
+    <a href="#valider"><i class="ti ti-inbox"></i>Demandes<span class="cnt" id="cnt-dm" hidden></span></a>
+    <a href="#demandes"><i class="ti ti-tool"></i>Signalements<span class="cnt" id="cnt" hidden></span></a>
+    <a href="#travaux" class="gd"><i class="ti ti-tools"></i>Travaux</a>
+    <a href="#materiel" class="gd"><i class="ti ti-package-export"></i>Prêts</a>
+    <a href="#parking" class="gd" id="nav-parking" hidden><i class="ti ti-parking"></i>Parking<span class="cnt" id="cnt-pk" hidden title="Alertes prioritaires"></span></a>
+    <details id="nav-plus"><summary><i class="ti ti-dots"></i>Plus<i class="ti ti-chevron-down fl"></i></summary><div class="bas">
+      <a href="#travaux" class="tel"><i class="ti ti-tools"></i>Travaux</a>
+      <a href="#materiel" class="tel"><i class="ti ti-package-export"></i>Prêts</a>
+      <a href="#parking" class="tel" id="nav-parking2" hidden><i class="ti ti-parking"></i>Parking</a>
+      <a href="accueil.html" target="_blank" rel="noopener"><i class="ti ti-eye"></i>Écran de l'accueil</a>
+      <a href="#mur"><i class="ti ti-device-tv"></i>Écran d'affichage</a>
+      <a href="#rapport"><i class="ti ti-report-analytics"></i>Rapport et chiffres</a>
+      <a href="#qr"><i class="ti ti-qrcode"></i>QR codes</a>
+      <a href="#catalogue"><i class="ti ti-books"></i>Catalogue</a>
+      <a href="#reglages"><i class="ti ti-settings"></i>Réglages</a>
+      <a href="liens.html" id="nav-liens" hidden><i class="ti ti-key"></i>Liens d'accès</a>
+      <div id="apps" hidden></div>
+    </div></details>
     <div class="side-foot"><div class="sync" id="g-sync"></div><div id="g-me-l"></div></div>
   </nav>
   <div class="main">
@@ -537,23 +577,16 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
       <div><div class="crumb">Talos · Hôtel de Ville de Clichy-la-Garenne</div><h1 id="title">Tableau de bord</h1></div>
       <div class="sp">
         <div class="gsearch"><i class="ti ti-search"></i><input id="g-q" type="search" placeholder="Rechercher un signalement…" aria-label="Rechercher un signalement"></div>
-        <a class="btn pri" href="#saisie" id="top-new" aria-label="Nouveau signalement"><i class="ti ti-plus"></i><span>Nouveau signalement</span></a>
+        <button type="button" class="btn pri" id="top-new"><i class="ti ti-plus"></i><span>Ajouter</span></button>
       </div>
     </header>
     <div class="content">
       <div class="banner" id="g-msg" hidden></div>
 
       <section id="v-tableau" class="view">
-        <div class="kpis" id="t-kpi"></div>
-        <div class="grid cols-3" style="margin-bottom:16px">
-          <div class="card"><div class="card-h"><i class="ti ti-flame" style="color:var(--p1)"></i><h2>À traiter en priorité</h2><a class="sp small" href="#demandes">Tout voir</a></div><div class="rows" id="t-prio"></div></div>
-          <div class="card"><div class="card-h"><i class="ti ti-clock"></i><h2>Derniers signalements</h2></div><div class="rows" id="t-last"></div></div>
-        </div>
-        <div class="grid cols-2">
-          <div class="card"><div class="card-h"><i class="ti ti-category"></i><h2>Ouverts par catégorie</h2></div><div class="card-b" id="t-cat"></div></div>
-          <div class="card"><div class="card-h"><i class="ti ti-calendar"></i><h2>Calendrier des travaux</h2><span class="sp cal-nav"><button type="button" class="btn ghost sm" data-cal="-1" aria-label="Mois précédent"><i class="ti ti-chevron-left"></i></button><b id="t-cal-m"></b><button type="button" class="btn ghost sm" data-cal="1" aria-label="Mois suivant"><i class="ti ti-chevron-right"></i></button></span></div><div class="card-b" id="t-niv"></div></div>
-          <div class="card"><div class="card-h"><i class="ti ti-users"></i><h2>Charge par intervenant</h2></div><div class="card-b" id="t-ass"></div></div>
-          <div class="card"><div class="card-h"><i class="ti ti-chart-line"></i><h2>Sept derniers jours</h2></div><div class="card-b" id="t-week"></div></div>
+        <div class="jour">
+          <div><h2>Programme<a href="#agenda">Tout l'agenda</a></h2><div id="j-prog"></div></div>
+          <div><h2>À faire</h2><div id="j-faire"></div><div id="j-urg"><h2>Signalements prioritaires</h2><div class="rows" id="t-prio"></div></div></div>
         </div>
       </section>
 
@@ -609,16 +642,17 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
       </section>
 
       <section id="v-demandes" class="view">
+        <nav class="vt" aria-label="Affichage"><a href="#demandes">Liste</a><a href="#equipe">Par personne</a></nav>
         <div class="card">
           <div class="tabs" id="s-tabs"></div>
           <div class="toolbar">
             <div class="q"><i class="ti ti-search"></i><input id="s-q" type="search" placeholder="Réf., intitulé, nom, porte…" aria-label="Rechercher"></div>
-            <select id="s-urg" aria-label="Urgence"></select><select id="s-cat" aria-label="Catégorie"></select>
+            <details class="filtres"><summary>Filtrer et trier</summary><div><select id="s-urg" aria-label="Urgence"></select><select id="s-cat" aria-label="Catégorie"></select>
             <select id="s-niv" aria-label="Niveau"></select><select id="s-ass" aria-label="Intervenant"></select>
             <select id="s-src" aria-label="Origine"></select>
             <select id="s-tri" aria-label="Tri"><option value="prio">Tri : priorité</option><option value="recent">Plus récents</option><option value="ancien">Plus anciens</option></select>
             <button class="btn sec" id="s-sync" type="button"><i class="ti ti-refresh"></i>Relever QR</button>
-            <button class="btn sec" id="s-csv" type="button"><i class="ti ti-download"></i>CSV</button>
+            <button class="btn sec" id="s-csv" type="button"><i class="ti ti-download"></i>Télécharger la liste</button></div></details>
           </div>
           <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Signalement</th><th>Lieu</th><th>Priorité</th><th>Statut</th><th>Intervenant</th><th>Ouvert depuis</th></tr></thead><tbody id="s-list"></tbody></table></div>
           <p class="small mut" id="s-count" style="padding:10px 18px;margin:0"></p>
@@ -634,6 +668,17 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
           <button class="btn pri" id="r-dl" type="button"><i class="ti ti-download"></i>Télécharger le rapport</button>
         </div></div>
         <div class="card card-b rep" id="rep" style="padding:28px"></div>
+      <h2 style="font-size:18px;margin:28px 0 14px">En ce moment</h2>
+<div class="kpis" id="t-kpi"></div>
+        <div class="grid cols-3" style="margin-bottom:16px">
+          <div class="card"><div class="card-h"><i class="ti ti-clock"></i><h2>Derniers signalements</h2></div><div class="rows" id="t-last"></div></div>
+        </div>
+        <div class="grid cols-2">
+          <div class="card"><div class="card-h"><i class="ti ti-category"></i><h2>Ouverts par catégorie</h2></div><div class="card-b" id="t-cat"></div></div>
+          <div class="card"><div class="card-h"><i class="ti ti-calendar"></i><h2>Calendrier des travaux</h2><span class="sp cal-nav"><button type="button" class="btn ghost sm" data-cal="-1" aria-label="Mois précédent"><i class="ti ti-chevron-left"></i></button><b id="t-cal-m"></b><button type="button" class="btn ghost sm" data-cal="1" aria-label="Mois suivant"><i class="ti ti-chevron-right"></i></button></span></div><div class="card-b" id="t-niv"></div></div>
+          <div class="card"><div class="card-h"><i class="ti ti-users"></i><h2>Charge par intervenant</h2></div><div class="card-b" id="t-ass"></div></div>
+          <div class="card"><div class="card-h"><i class="ti ti-chart-line"></i><h2>Sept derniers jours</h2></div><div class="card-b" id="t-week"></div></div>
+        </div>
       </section>
 
       <section id="v-qr" class="view">
@@ -660,6 +705,7 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
       </section>
 
       <section id="v-equipe" class="view">
+        <nav class="vt" aria-label="Affichage"><a href="#demandes">Liste</a><a href="#equipe">Par personne</a></nav>
         <div class="kpis" id="e-kpi"></div>
         <div class="card" style="margin:16px 0" id="e-free-card"><div class="card-h"><i class="ti ti-inbox" style="color:var(--p2)"></i><h2>À attribuer</h2><span class="sp small mut">Choisissez la personne : la tâche passe dans sa colonne.</span></div><div class="rows" id="e-free"></div></div>
         <div class="team" id="e-team"></div>
@@ -675,7 +721,7 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
 
       <section id="v-materiel" class="view">
         <div class="kpis" id="p-kpi"></div>
-        <div class="card" style="margin:16px 0"><div class="card-h"><i class="ti ti-package-export" style="color:var(--brand)"></i><h2>Nouveau prêt</h2><span class="sp small mut">Tout le matériel de la liste peut être prêté</span></div>
+        <div class="card" style="margin:0 0 16px" id="pr-card" hidden><div class="card-h"><i class="ti ti-package-export" style="color:var(--brand)"></i><h2>Noter un prêt</h2><button type="button" class="btn ghost sm sp" id="pr-x" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
           <div class="pr-dem" id="pr-dem" hidden></div>
           <form class="card-b fgrid" id="pr-form" autocomplete="off">
             <div class="field s2"><label for="pr-mat">Matériel</label><select id="pr-mat" required></select></div>
@@ -690,38 +736,31 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
           </form></div>
         <div class="card" style="margin-bottom:16px"><div class="card-h"><i class="ti ti-list-check"></i><h2>Suivi des prêts</h2><input id="pr-q" type="search" class="sp-q" placeholder="Chercher un nom, un objet…" aria-label="Chercher dans les prêts"></div><div class="tabs" id="pr-tabs"></div>
           <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Matériel</th><th>Emprunté par</th><th>Sorti le</th><th>Retour prévu</th><th>Statut</th><th></th></tr></thead><tbody id="pr-list"></tbody></table></div></div>
-        <div class="card"><div class="card-h"><i class="ti ti-packages"></i><h2>Liste du matériel et de l'outillage</h2><span class="sp small mut">Les quantités seront ajoutées après l'inventaire</span></div>
+        <details class="card"><summary>Liste du matériel et de l'outillage</summary>
           <form class="card-b fgrid" id="mt-form" autocomplete="off" style="border-bottom:1px solid var(--line2)">
             <div class="field s2"><label for="mt-nom">Ajouter du matériel</label><input id="mt-nom" placeholder="Ex. : visseuse, rallonge 50 m…"></div>
             <div class="field"><label for="mt-cat">Catégorie</label><select id="mt-cat"></select></div>
             <div class="s4 fbar"><button class="btn sec" type="submit"><i class="ti ti-plus"></i>Ajouter à la liste</button></div>
           </form>
-          <div style="overflow-x:auto"><table class="tbl inv"><thead><tr><th>Matériel</th><th>Catégorie</th><th>En ce moment</th><th></th></tr></thead><tbody id="mt-list"></tbody></table></div></div>
+          <div style="overflow-x:auto"><table class="tbl inv"><thead><tr><th>Matériel</th><th>Catégorie</th><th>En ce moment</th><th></th></tr></thead><tbody id="mt-list"></tbody></table></div></details>
       </section>
 
       <section id="v-parking" class="view" hidden></section>
-      <section id="v-accueil" class="view">
-        <div class="card" style="margin-bottom:16px"><div class="card-h"><i class="ti ti-building-community" style="color:var(--brand)"></i><h2>Salles, mariages et cérémonies</h2><a class="btn sm" id="acc-open" target="_blank" rel="noopener" hidden style="margin-left:auto"><i class="ti ti-external-link"></i>Ouvrir l'écran de l'accueil</a></div>
-          <div class="card-b"><p class="small mut" style="margin:0">Ce que vous saisissez ici s'affiche aussitôt sur l'écran des agents d'accueil. Ils n'y voient que les réservations de salles, les mariages et les évènements : ni les signalements, ni les prêts, ni l'agenda complet.</p></div></div>
-        <p class="mut" id="acc-none" hidden>L'écran de l'accueil n'est pas encore relié.</p>
-        <div id="acc-emb" title="Écran de l'accueil" style="height:80vh"><a href="#accueil">L'écran de l'accueil n'a pas pu s'afficher ici : ouvrez-le avec le bouton ci-dessus.</a></div>
-      </section>
+      
 
       <section id="v-agenda" class="view">
-        <div class="card" style="margin-bottom:16px"><div class="card-h"><i class="ti ti-calendar-plus" style="color:var(--brand)"></i><h2>Ajouter à l'agenda</h2><span class="sp small mut" id="ag-src"></span></div>
-          <div class="card-b ag-types" id="ag-types"></div></div>
-        <div class="card" style="margin-bottom:16px">
-          <div class="ag-bar"><div class="ag-nav"><button type="button" class="btn sec sm" id="ag-prev" aria-label="Période précédente"><i class="ti ti-chevron-left"></i></button><button type="button" class="btn sec sm" id="ag-today">Aujourd'hui</button><button type="button" class="btn sec sm" id="ag-next" aria-label="Période suivante"><i class="ti ti-chevron-right"></i></button><b id="ag-per"></b></div>
-            <div class="seg" id="ag-mode"><button type="button" data-ag-mode="semaine"><i class="ti ti-calendar-week"></i>Semaine</button><button type="button" data-ag-mode="mois"><i class="ti ti-calendar-month"></i>Mois</button><button type="button" data-ag-mode="liste"><i class="ti ti-list"></i>Liste</button></div></div>
-          <div class="ag-filt" id="ag-filt"></div>
-          <div class="card-b" id="ag-main"></div></div>
-        <div class="card" id="ag-sync-card" hidden><div class="card-h"><i class="ti ti-device-desktop" style="color:var(--brand)"></i><h2>Écran de l'accueil</h2><span class="sp small" id="ag-sync-st"></span></div>
-          <div class="card-b"><p class="small mut" style="margin:0 0 10px">Ce qui est coché « Afficher sur l'écran de l'accueil » (salles, mariages, cérémonies, évènements) y est envoyé automatiquement. Les rendez-vous n'y apparaissent pas.</p>
-          <div id="ag-sync" title="Envoi vers l'écran de l'accueil"><a href="#accueil">Ouvrir l'écran de l'accueil</a></div></div></div>
+        <div id="ag-msg" hidden></div>
+        <div class="ag-outils">
+          <div class="seg" id="ag-mode"><button type="button" data-ag-mode="liste">Par jour</button><button type="button" data-ag-mode="semaine">Semaine</button><button type="button" data-ag-mode="mois">Mois</button></div>
+          <input id="ag-q" type="search" placeholder="Chercher un nom, une salle" aria-label="Chercher dans l'agenda"><select id="ag-nat" aria-label="Nature"></select>
+          <a class="btn ghost" href="accueil.html" target="_blank" rel="noopener"><i class="ti ti-eye"></i>Voir l'écran de l'accueil</a>
+        </div>
+        <div class="ag-nav"><button type="button" class="btn sec sm" id="ag-prev" aria-label="Avant"><i class="ti ti-chevron-left"></i></button><button type="button" class="btn sec sm" id="ag-today">Aujourd'hui</button><button type="button" class="btn sec sm" id="ag-next" aria-label="Après"><i class="ti ti-chevron-right"></i></button><b id="ag-per"></b></div>
+        <div id="ag-main"></div>
       </section>
 
       <section id="v-valider" class="view">
-        <div class="card" style="margin-bottom:16px"><div class="card-b dm-intro"><i class="ti ti-qrcode"></i><p class="small" style="margin:0">Les agents demandent un <b>prêt de matériel</b> ou une <b>réservation de salle</b> avec le QR code de l'affiche (<a id="dm-form" target="_blank" rel="noopener"></a>). Rien n'est réservé tant que vous n'avez pas accepté : la salle va alors dans l'agenda, le prêt dans le matériel prêté.</p></div></div>
+        <p class="mut" style="margin:0 0 16px">Rien n'est réservé tant que vous n'avez pas accepté. <a id="dm-form" target="_blank" rel="noopener"></a></p>
         <div class="card"><div class="tabs" id="dm-tabs"></div><div class="card-b dm-list" id="dm-list"></div></div>
       </section>
 
@@ -799,10 +838,18 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
 </div>
 
 <dialog id="dlg" class="drawer" aria-label="Fiche du signalement"></dialog>
+<dialog id="aj-dlg" aria-labelledby="aj-h"><h2 id="aj-h">Que voulez-vous ajouter ?<button type="button" class="btn ghost sm" aria-label="Fermer"><i class="ti ti-x"></i></button></h2><div class="ch">
+  <button type="button" data-aj="rdv"><i class="ti ti-calendar"></i><span><b>Un rendez-vous ou un évènement</b><small>Réunion, mariage, cérémonie…</small></span></button>
+  <button type="button" data-aj="salle"><i class="ti ti-door"></i><span><b>Une réservation de salle</b><small>Talos prévient si la salle est déjà prise</small></span></button>
+  <button type="button" data-aj="travaux"><i class="ti ti-tools"></i><span><b>Des travaux</b><small>Entreprise, lieu et dates</small></span></button>
+  <button type="button" data-aj="pret"><i class="ti ti-package-export"></i><span><b>Un prêt de matériel</b><small>Qui emprunte, et jusqu'à quand</small></span></button>
+  <button type="button" data-aj="saisie"><i class="ti ti-tool"></i><span><b>Un signalement</b><small>Une panne ou un problème à régler</small></span></button>
+</div></dialog>
 <dialog id="ag-dlg" class="agdlg" aria-labelledby="agf-h1"><form id="agf" autocomplete="off" data-type="rdv">
   <div class="agdlg-h"><h2 id="agf-h1">Ajouter à l'agenda</h2><button type="button" class="btn ghost sm" id="agf-x" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
   <div class="agdlg-b">
     <div class="pr-dem" id="agf-dem" hidden></div>
+    <div id="agf-coms" hidden></div>
     <div class="agf-ty" id="agf-ty" role="group" aria-label="Type"></div>
     <div class="field"><label for="agf-t">Intitulé</label><input id="agf-t" required maxlength="160"></div>
     <div class="agf-g">
@@ -814,14 +861,16 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
     <div class="field" id="agf-dfw" hidden><label for="agf-df">Jusqu'au</label><input id="agf-df" type="date"></div>
     <div class="field"><label for="agf-s">Salle ou lieu</label><input id="agf-s" list="dl-salles" maxlength="80" placeholder="Choisir une salle ou écrire un lieu"></div>
     <div class="conf" id="agf-conf" hidden></div>
+    <label class="agf-ck acc" id="agf-accw"><input type="checkbox" id="agf-acc"><span><b>Visible par l'accueil</b><small>Il faut indiquer la salle ou le lieu.</small></span></label>
+    <div class="field"><label for="agf-n">Consigne pour l'accueil</label><textarea id="agf-n" rows="2" maxlength="500" placeholder="Ex. installer 40 chaises, accueillir les invités salle d'attente…"></textarea></div>
+    <details class="pd" id="agf-pd"><summary>Plus de détails</summary>
     <div class="agf-g2">
       <div class="field"><label for="agf-org">Demandeur ou organisateur</label><input id="agf-org" maxlength="80" placeholder="Facultatif"></div>
       <div class="field"><label for="agf-nb">Personnes</label><input id="agf-nb" type="number" min="0" inputmode="numeric" placeholder="Facultatif"></div>
     </div>
-    <div class="field"><label for="agf-n">Consignes pour l'accueil, besoins</label><textarea id="agf-n" rows="2" maxlength="500" placeholder="Ex. installer 40 chaises, accueillir les invités salle d'attente…"></textarea></div>
     <div class="field"><label for="agf-log">Logistique interne (matériel, préparation) · visible seulement dans Talos</label><textarea id="agf-log" rows="4" maxlength="2000" placeholder="Facultatif"></textarea></div>
-    <label class="agf-ck acc" id="agf-accw"><input type="checkbox" id="agf-acc"><span><b>Afficher sur l'écran de l'accueil</b><small>Il faut indiquer la salle.</small></span></label>
-    <div class="agf-tk" id="agf-tk" hidden><div class="agf-tkh"><i class="ti ti-list-check"></i><b>Tâches de préparation</b><span class="small mut">visibles dans Équipe et tâches</span></div><ul id="agf-tkl"></ul><div class="agf-tka"><input id="agf-tkn" maxlength="140" placeholder="Nouvelle tâche : installer les tables, chauffage…"><button type="button" class="btn sec sm" id="agf-tkb"><i class="ti ti-plus"></i>Ajouter</button></div></div>
+    <div class="agf-tk" id="agf-tk" hidden><div class="agf-tkh"><i class="ti ti-list-check"></i><b>Tâches de préparation</b><span class="small mut">visibles dans Signalements, « Par personne »</span></div><ul id="agf-tkl"></ul><div class="agf-tka"><input id="agf-tkn" maxlength="140" placeholder="Nouvelle tâche : installer les tables, chauffage…"><button type="button" class="btn sec sm" id="agf-tkb"><i class="ti ti-plus"></i>Ajouter</button></div></div>
+    </details>
     <p class="small mut" id="agf-meta" style="margin:10px 0 0"></p>
   </div>
   <div class="agdlg-f"><button type="submit" class="btn pri" id="agf-save"><i class="ti ti-check"></i>Enregistrer</button><button type="button" class="btn ghost-danger" id="agf-del" hidden><i class="ti ti-trash"></i>Supprimer</button></div>

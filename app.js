@@ -24,7 +24,7 @@ const ICO = { elec: "bolt", plomb: "droplet", cvc: "temperature", serr: "key", b
 const SOURCES = [["tel", "Appel téléphonique", "phone"], ["accueil", "Passage à l'accueil", "user"], ["mail", "Courriel", "mail"], ["constat", "Constat de l'équipe", "eye"], ["qr", "QR code", "qrcode"], ["autre", "Autre", "dots"]];
 const SRC = Object.fromEntries(SOURCES.map(s => [s[0], s]));
 const FLOORS = ["2e étage", "1er étage", "Rez-de-chaussée", "Sous-sol"];
-const TITLES = { valider: "Demandes de prêt et de salle", agenda: "Agenda et salles", accueil: "Écran de l'accueil", parking: "Parking de l'Hôtel de Ville", tableau: "Tableau de bord", saisie: "Nouveau signalement", demandes: "Signalements", rapport: "Rapport d'activité", qr: "QR codes pour les agents", catalogue: "Catalogue des signalements", reglages: "Réglages", equipe: "Équipe et tâches", travaux: "Travaux programmés et en attente", materiel: "Matériel prêté", agenda: "Agenda et salles" };
+const TITLES = { tableau: "Aujourd'hui", agenda: "Agenda", valider: "Demandes à valider", demandes: "Signalements", equipe: "Signalements", saisie: "Nouveau signalement", travaux: "Travaux", materiel: "Prêts de matériel", parking: "Parking", mur: "Écran d'affichage", rapport: "Rapport et chiffres", qr: "QR codes", catalogue: "Catalogue", reglages: "Réglages" };
 const S = { t: new Map(), cfg: { equipe: [], services: SERVICES.slice(), sla: { 1: 2, 2: 24, 3: 120, 4: 360 } },
   db: null, apps: [], ok: false, checked: false, local: false, assets: null, dl: null, mcp: null, loaded: false, view: "", tab: "ouverts",
   sync: { state: "idle", at: 0, msg: "", n: 0 } };
@@ -33,6 +33,7 @@ const slaH = u => +(S.cfg.sla?.[u] ?? URG[u].h);
 const dueAt = t => t.createdAt + slaH(t.urg) * 3600e3;
 const isLate = () => false; // délais retirés
 const isNew = (t, now = Date.now()) => t.statut === "nouveau" && now - t.createdAt < 30 * 60e3;
+const sigs = () => all().filter(t => !/^(TRX|EVT)/.test(t.ref));
 const all = () => [...S.t.values()].filter(t => !t.deleted);
 const trash = () => [...S.t.values()].filter(t => t.deleted && !t.purged);
 const lieu = t => [t.niveau, t.lieu, t.porte ? "porte " + t.porte : ""].filter(Boolean).join(" · ");
@@ -107,7 +108,7 @@ async function patch(t, p) {
   if (S.local) { persistLocal(); return; }
   try { await S.db.doc("sig/" + t.ref).update({ ...p, updatedAt: n.updatedAt }); } catch (e) { S.t.set(t.ref, t); throw e; }
 }
-const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "accueil", "parking", "mur", "rapport", "qr", "catalogue", "reglages"];
+const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "parking", "mur", "rapport", "qr", "catalogue", "reglages"];
 function route() {
   let v = location.hash.slice(1).split("?")[0];
   if (!VIEWS.includes(v)) v = "tableau";
@@ -121,22 +122,21 @@ function route() {
   $("app").hidden = v === "mur"; $("mur").hidden = v !== "mur";
   $("mur").classList.toggle("kiosk", /kiosque/.test(location.hash));
   $("title").textContent = TITLES[v] || "";
-  $("top-new").hidden = v === "saisie";
   document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
   document.querySelectorAll(".side a").forEach(a => a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  render(); if (v !== "mur") scrollTo(0, 0);
+  menuPage(v); render(); if (v !== "mur") scrollTo(0, 0);
 }
 function render() {
   if (!S.ok) return;
   relay(); if (compact()) return;
   const v = S.view;
-  if (v === "tableau") renderDash(); else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider(); else if (v === "accueil") renderAccueil();
-  else if (v === "rapport") renderRapport(); else if (v === "equipe") renderEquipe(); else if (v === "travaux") renderTravaux(); else if (v === "reglages") renderReg(); else if (v === "qr") renderQR(); else if (v === "saisie") drawSummary();
+  if (v === "tableau") { renderDash(); renderJour(); } else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider();
+  else if (v === "rapport") { renderRapport(); renderDash(); } else if (v === "equipe") renderEquipe(); else if (v === "travaux") renderTravaux(); else if (v === "reglages") renderReg(); else if (v === "qr") renderQR(); else if (v === "saisie") drawSummary();
   const o = all().filter(t => t.statut === "nouveau").length; $("cnt").hidden = !o; $("cnt").textContent = o;
   const dn = [...S.dm.values()].filter(x => x.statut === "nouvelle").length; $("cnt-dm").hidden = !dn; $("cnt-dm").textContent = dn;
   if (window.TALOS_MOI?.parking && $("nav-parking").hidden) {
-    $("nav-parking").hidden = false;
-    window.TALOS_PARKING = n => { $("cnt-pk").hidden = !n; $("cnt-pk").textContent = n; };
+    $("nav-parking").hidden = $("nav-parking2").hidden = false;
+    window.TALOS_PARKING = n => { $("cnt-pk").hidden = !n; $("cnt-pk").textContent = n; S.pk = n; if (S.view === "tableau") renderJour(); };
     $("v-parking").innerHTML = '<iframe src="parking.html" title="Parking de l\'Hôtel de Ville" allow="clipboard-write"></iframe>';
   }
   $("nav-liens").hidden = window.TALOS_MOI?.role !== "admin";
@@ -461,7 +461,7 @@ function renderDash() {
   const now = Date.now(), a = all(), o = a.filter(t => OPEN.has(t.statut)), d0 = new Date(); d0.setHours(0, 0, 0, 0);
   const k = [["bell-ringing", o.filter(t => t.statut === "nouveau").length, "À prendre en charge", "k6"], ["alert-triangle", o.filter(t => t.urg === 1).length, "Critiques ouverts", "k1"], ["hourglass", o.filter(t => t.statut === "attente" || t.statut === "travaux").length, "En attente ou travaux", "k2"], ["tool", o.filter(t => t.statut === "pris" || t.statut === "cours").length, "En intervention", ""], ["qrcode", a.filter(t => t.source === "qr" && t.createdAt >= d0.getTime()).length, "Reçus par QR aujourd'hui", ""], ["circle-check", a.filter(t => t.resolvedAt >= d0.getTime()).length, "Résolus aujourd'hui", "k5"]];
   $("t-kpi").innerHTML = k.map(([i, v, l, c]) => `<div class="kpi ${c}"><span class="ic"><i class="ti ti-${i}"></i></span><b>${v}</b><span>${l}</span></div>`).join("");
-  const pr = o.filter(t => t.statut === "nouveau" || t.urg <= 2 || isLate(t, now)).filter(t => t.statut !== "travaux" && t.statut !== "attente").sort(sortPrio).slice(0, 7);
+  const pr = o.filter(t => t.statut === "nouveau" || t.urg <= 2 || isLate(t, now)).filter(t => t.statut !== "travaux" && t.statut !== "attente").sort(sortPrio).slice(0, 4);
   $("t-prio").innerHTML = pr.map(t => rowT(t, now)).join("") || empty("mood-happy", S.loaded ? "Rien d'urgent pour l'instant." : "Chargement…");
   $("t-last").innerHTML = [...a].sort((x, y) => y.createdAt - x.createdAt).slice(0, 7).map(t => rowT(t, now)).join("") || empty("inbox", S.loaded ? 'Aucun signalement. <a href="#saisie">Saisir le premier</a> ou afficher le <a href="#qr">QR code</a>.' : "Chargement…");
   $("t-cat").innerHTML = bars(countBy(o, t => CAT[t.cat]?.nom).slice(0, 8));
@@ -482,7 +482,7 @@ function initList() {
 function filtered() {
   const q = norm($("s-q").value.trim()), u = $("s-urg").value, c = $("s-cat").value, n = $("s-niv").value, as = $("s-ass").value, sr = $("s-src").value;
   const tf = (TABS.find(x => x[0] === S.tab) || TABS[0])[2];
-  const l = (S.tab === "corbeille" ? trash() : all()).filter(t => tf(t) && (!u || t.urg === +u) && (!c || t.cat === c) && (!n || t.niveau === n) && (!sr || t.source === sr) && (!as || (as === "-" ? !t.assign : t.assign === as))
+  const l = (S.tab === "corbeille" ? trash() : sigs()).filter(t => tf(t) && (!u || t.urg === +u) && (!c || t.cat === c) && (!n || t.niveau === n) && (!sr || t.source === sr) && (!as || (as === "-" ? !t.assign : t.assign === as))
     && (!q || norm([t.ref, t.nom, t.service, t.porte, t.sub, t.desc, t.lieu, t.prec, t.assign].join(" ")).includes(q)));
   const tri = $("s-tri").value;
   return l.sort(tri === "recent" ? (a, b) => b.createdAt - a.createdAt : tri === "ancien" ? (a, b) => a.createdAt - b.createdAt : sortPrio);
@@ -490,7 +490,7 @@ function filtered() {
 function renderList() {
   const keep = $("s-ass").value; fillSelect($("s-ass"), [["-", "Non attribués"], ...[...new Set([...S.cfg.equipe, ...all().map(t => t.assign).filter(Boolean)])].map(e => [e, e])], "Tous intervenants"); $("s-ass").value = keep;
   $("s-sync").hidden = !S.mcp;
-  const a = all();
+  const a = sigs();
   $("s-tabs").innerHTML = TABS.map(([k, n, f]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${k === "corbeille" ? '<i class="ti ti-trash"></i>' : ""}${n}<em>${k === "corbeille" ? trash().length : a.filter(f).length}</em></button>`).join("");
   const l = filtered(), now = Date.now();
   $("s-count").textContent = `${l.length} signalement${l.length > 1 ? "s" : ""}`;
@@ -710,8 +710,8 @@ function bind() {
     if (b.dataset.agOpen) return agOpen(b.dataset.agOpen);
     if (b.dataset.agNew != null) return agOpen(null, { type: b.dataset.agNew || "rdv", ...(b.dataset.agDate ? { d: b.dataset.agDate } : {}) });
     if (b.dataset.agF) { S.agHide.has(b.dataset.agF) ? S.agHide.delete(b.dataset.agF) : S.agHide.add(b.dataset.agF); return renderAgenda(); }
-    if (b.dataset.agMode) { S.agMode = b.dataset.agMode; return renderAgenda(); }
-    if (b.dataset.agWeek) { S.agRef = b.dataset.agWeek; S.agMode = "semaine"; return renderAgenda(); }
+    if (b.dataset.agMode) { S.agMode = b.dataset.agMode; $("ag-q").value = ""; return renderAgenda(); }
+    if (b.dataset.agWeek) { S.agRef = b.dataset.agWeek; S.agMode = "liste"; return renderAgenda(); }
     if (b.id === "ag-prev" || b.id === "ag-next") { const k = b.id === "ag-prev" ? -1 : 1, d = dISO(S.agRef); if (S.agMode === "mois") d.setMonth(d.getMonth() + k, 1); else d.setDate(d.getDate() + 7 * k); S.agRef = isoDay(d); return renderAgenda(); }
     if (b.id === "ag-today") { S.agRef = today(); return renderAgenda(); }
     if (b.dataset.dtab) { S.dtab = b.dataset.dtab; return renderValider(); }
@@ -721,7 +721,7 @@ function bind() {
     if (b.dataset.dmNoc) return demRefuse(b.dataset.dmNoc);
     if (b.dataset.dmBack) { const x = S.dm.get(b.dataset.dmBack); if (x) demStore({ ...x, statut: "nouvelle", motif: "", by: "", decidedAt: 0 }).then(() => toast("Demande remise à valider"), () => {}); return; }
     if (b.dataset.dmDel) return confirmBtn(b, () => { const x = S.dm.get(b.dataset.dmDel); if (x) demStore({ ...x, statut: "supprimee", by: me(), decidedAt: Date.now() }).then(() => toast("Demande retirée de la liste"), () => {}); });
-    if (b.id === "pr-dem-x") { S.prDem = null; drawPrDem(); $("pr-form").reset(); $("pr-sortie").value = today(); return; }
+    if (b.id === "pr-dem-x") { S.prDem = null; drawPrDem(); $("pr-form").reset(); $("pr-sortie").value = today(); pretForm(false); return; }
     if (b.dataset.ptab) { S.ptab = b.dataset.ptab; return renderMat(); }
     if (b.id === "ag-past") { S.agPast = !S.agPast; return renderAgenda(); }
     if (b.dataset.cal) { S.calOff = (S.calOff || 0) + +b.dataset.cal; return renderDash(); }
@@ -837,7 +837,7 @@ async function pretSave(e) {
   const p = { id: uid("p"), mat: m.id, nom: m.nom, qte: q, emp, service: v("pr-svc"), usage: v("pr-usage"), sortie: v("pr-sortie") || today(), retourPrevu: v("pr-ret"), retour: "", notes: v("pr-notes"), by: me(), createdAt: Date.now() };
   const dm = S.prDem ? S.dm.get(S.prDem) : null; if (dm) p.dem = dm.id;
   try { await store("pret", S.p, "hdv-pret", p); const keep = dm ? [v("pr-emp"), v("pr-svc"), v("pr-usage"), v("pr-sortie"), v("pr-ret")] : null; $("pr-form").reset(); $("pr-sortie").value = today();
-    if (dm) { await demStore({ ...dm, statut: "acceptee", pretIds: [...(dm.pretIds || []), p.id], by: me(), decidedAt: Date.now() }); ["pr-emp", "pr-svc", "pr-usage", "pr-sortie", "pr-ret"].forEach((id, i) => $(id).value = keep[i]); drawPrDem(); }
+    if (dm) { await demStore({ ...dm, statut: "acceptee", pretIds: [...(dm.pretIds || []), p.id], by: me(), decidedAt: Date.now() }); ["pr-emp", "pr-svc", "pr-usage", "pr-sortie", "pr-ret"].forEach((id, i) => $(id).value = keep[i]); drawPrDem(); } else pretForm(false);
     toast(`Prêt enregistré : ${m.nom}${dm ? " (demande acceptée)" : ""}`); } catch {}
 }
 async function pretReturn(id) { const p = S.p.get(id); if (!p) return; try { await store("pret", S.p, "hdv-pret", { ...p, retour: today(), rendPar: me() }); toast(`Retour enregistré : ${p.nom}`, "circle-check", () => store("pret", S.p, "hdv-pret", p).then(() => toast("Retour annulé : le prêt est de nouveau en cours"), () => {})); } catch {} }
@@ -847,7 +847,7 @@ async function matAdd(e) {
   try { await store("mat", S.m, "hdv-mat", { id: uid("m"), nom, cat: $("mt-cat").value, createdAt: Date.now() }); $("mt-nom").value = ""; toast(`${nom} ajouté à la liste`); } catch {}
 }
 async function matDel(id) { const m = S.m.get(id); if (!m) return; if (outQty(id)) return toast(`${m.nom} est en prêt : enregistrez d'abord son retour`, "alert-triangle"); try { await store("mat", S.m, "hdv-mat", m, true); toast(`${m.nom} retiré de la liste`, "trash", () => store("mat", S.m, "hdv-mat", m).then(() => toast(`${m.nom} remis dans la liste`), () => {})); } catch {} }
-const AGT = { rdv: ["Rendez-vous", "calendar-user", "#0F70B7", 0], salle: ["Réservation de salle", "door", "#0d9488", 1], reunion: ["Réunion", "users", "#6366f1", 1], mariage: ["Mariage", "heart", "#db2777", 1], ceremonie: ["Cérémonie, réception", "confetti", "#dc2626", 1], evenement: ["Évènement", "star", "#ea580c", 1], autre: ["Autre", "dots", "#64748b", 0] };
+const AGT = { rdv: ["Rendez-vous", "calendar-user", "#334155", 0], salle: ["Réservation", "door", "#52606f", 1], reunion: ["Réunion", "users", "#1a5fa6", 1], mariage: ["Mariage", "heart", "#b3246f", 1], ceremonie: ["Cérémonie", "confetti", "#6d3fa9", 1], evenement: ["Évènement", "star", "#0c7560", 1], autre: ["Autre", "dots", "#52606f", 0] };
 const AG_PH = { rdv: "Ex. Rendez-vous avec l'entreprise S3M", salle: "Ex. Réunion du service urbanisme", reunion: "Ex. Réunion de service, comité de pilotage…", mariage: "Ex. Mariage de M. … et de Mme …", ceremonie: "Ex. Cérémonie des vœux, réception…", evenement: "Ex. Exposition, Noël des enfants…", autre: "Intitulé" };
 const SALLES = ["Salle des mariages", "Salle d'attente des mariages", "Salle du conseil", "Salle des commissions", "Salle de réunion", "Salle maquette", "Salon d'honneur", "Salons de l'Hôtel de Ville", "Accueil"];
 const agAll = () => [...S.a.values()].filter(e => e && e.d && e.t);
@@ -871,45 +871,118 @@ function agConflicts(o, ignore) {
   const ext = (S.accExt || []).map(e => ({ ...e, salle: e.s, ext: true }));
   return [...agAll(), ...ext].filter(e => e.id !== ignore && norm(agPlace(e)) === p && agOverlap(o, e));
 }
-S.agMode = S.agMode || "semaine"; S.agRef = S.agRef || today(); S.agHide = S.agHide || new Set(); S.accExt = S.accExt || [];
+S.agMode = S.agMode || "liste"; S.agRef = S.agRef || today(); S.agHide = S.agHide || new Set(); S.accExt = S.accExt || [];
+const hAff = h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ""); return m ? +m[1] + "h" + (m[2] === "00" ? "" : m[2]) : ""; };
+const jourLong = s => dISO(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ");
+const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
+const agTrx = () => all().filter(t => isTrx(t) && t.datePrevue && OPEN.has(t.statut)).map(t => ({ id: t.ref, trx: true, type: "travaux", t: t.sub, d: t.datePrevue, df: t.dateFin && t.dateFin > t.datePrevue ? t.dateFin : t.datePrevue, lieu: placeOf(t), qui: t.presta || "" }));
+const natOf = e => e.trx ? "travaux" : agType(e);
+const NATS = { ...Object.fromEntries(Object.entries(AGT).map(([k, v]) => [k, v[0]])), travaux: "Travaux" };
+const titreDe = e => { const m = natOf(e) === "mariage" && e.t.match(/^mariage\s+(?:de\s+|d['’]\s*)?(?=(?:M\.|Mme|Mlle|MM\.|Monsieur|Madame)\s)(.+)$/i); return m ? m[1].replace(/ et de (?=(?:M\.|Mme|Mlle|Monsieur|Madame)\s)/i, " et ") : e.t; };
+const puce = e => `<span class="nat n-${natOf(e)}">${esc(NATS[natOf(e)])}</span>`;
+S.com = S.com || []; S.agNat = S.agNat || ""; S.agN = S.agN || 12;
+const comsDe = id => S.com.filter(c => c.res === "g-" + id).sort((a, b) => a.t - b.t);
+const comNonLus = () => S.com.filter(c => !c.vu).sort((a, b) => a.t - b.t);
+const comEvt = c => c.res?.startsWith("g-") ? S.a.get(c.res.slice(2)) : null;
+const agOuvre = e => e.ext ? "" : e.trx ? `data-tx-edit="${esc(e.id)}"` : `data-ag-open="${esc(e.id)}"`;
+const agTri = (a, b) => (a.trx - b.trx) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
+const agTout = () => [...agAll().map(e => ({ ...e, trx: false })), ...(S.accExt || []).map(e => ({ ...e, salle: e.s, ext: true, trx: false, type: "salle" })), ...agTrx()];
+function agLigne(e, s) {
+  const long = agLong(e), n = e.trx || e.ext ? [] : comsDe(e.id), nv = n.some(c => !c.vu);
+  const quand = long ? `<small>${s === e.df ? "dernier jour" : "jusqu'au " + (e.df.slice(0, 7) === s.slice(0, 7) ? +e.df.slice(8) : dISO(e.df).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er "))}</small>` : e.h ? `<b>${hAff(e.h)}</b>${e.hf ? `<small>à ${hAff(e.hf)}</small>` : ""}` : "<small>journée</small>";
+  const ou = e.trx ? [e.lieu, e.qui ? `<b>${esc(e.qui)}</b>` : `<span class="mq">entreprise à préciser</span>`].map((x, i) => i ? x : esc(x)).filter(Boolean).join(" · ") : esc(agPlace(e));
+  return `<button type="button" class="jl" ${agOuvre(e)}><span class="jt">${quand}</span>${puce(e)}<span class="jx"><strong>${esc(titreDe(e))}</strong>${ou ? `<span>${ou}</span>` : ""}</span><span class="jm">${n.length ? `<em class="${nv ? "nv" : ""}"><i class="ti ti-message"></i>${n.length}<span> message${n.length > 1 ? "s" : ""}</span></em>` : ""}${e.trx || e.acc || e.ext ? '<i class="ti ti-eye" title="Visible par l\'accueil"></i>' : ""}</span></button>`;
+}
+const jourTitre = s => { const td = today(), dem = addDays(td, 1); return s === td ? `<b>Aujourd'hui</b> ${jourLong(s)}` : s === dem ? `<b>Demain</b> ${jourLong(s)}` : `<b>${maj(jourLong(s))}</b>${s.slice(0, 4) !== td.slice(0, 4) && s.slice(5, 7) > "02" ? " " + s.slice(0, 4) : ""}`; };
+const agJour = (s, l, vide) => `<section class="jr${s === today() ? " auj" : ""}"><h3><span>${jourTitre(s)}</span><button type="button" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${esc(jourLong(s))}" title="Ajouter ce jour-là"><i class="ti ti-plus"></i></button></h3>${l.sort(agTri).map(e => agLigne(e, s)).join("") || `<p class="rien">${vide || "Rien de prévu."}</p>`}</section>`;
+function agJours(L, de, max) {
+  const fin = L.reduce((m, e) => (e.df || e.d) > m ? (e.df || e.d) : m, de), r = [];
+  for (let s = de, i = 0; s <= fin && r.length <= max && i < 800; s = addDays(s, 1), i++) { const l = L.filter(e => agOn(e, s)); if (l.length || s === today()) r.push([s, l]); }
+  return r;
+}
 function agChip(e, mini) {
-  const ty = agType(e), [l, ic, c] = AGT[ty];
-  return `<button type="button" class="agc${mini ? " mini" : ""}${e.ext ? " ext" : ""}" ${e.ext ? "" : `data-ag-open="${esc(e.id)}"`} style="--c:${c}" title="${esc(l + " · " + e.t + (agPlace(e) ? " · " + agPlace(e) : ""))}"><span class="tm"><i class="ti ti-${ic}"></i>${esc(agLong(e) ? "Plusieurs jours" : e.h ? e.h + (e.hf && !mini ? "–" + e.hf : "") : "Journée")}${e.acc && !mini ? '<i class="ti ti-device-desktop acc" title="Affiché sur l\'écran de l\'accueil"></i>' : ""}</span><b>${esc(e.t)}</b>${!mini && agPlace(e) ? `<small><i class="ti ti-map-pin"></i>${esc(agPlace(e))}</small>` : ""}${e.ext && !mini ? "<small>Saisi sur l'écran de l'accueil</small>" : ""}</button>`;
+  return `<button type="button" class="agc${mini ? " mini" : ""}" ${agOuvre(e)} style="--c:var(--n-${natOf(e)})" title="${esc(NATS[natOf(e)] + " · " + e.t + (agPlace(e) ? " · " + agPlace(e) : ""))}">${mini ? "" : puce(e)}<span class="tm">${esc(agLong(e) ? "" : hAff(e.h) + (e.h && e.hf && !mini ? " à " + hAff(e.hf) : ""))}</span><b>${esc(titreDe(e))}</b>${!mini && agPlace(e) ? `<small>${esc(agPlace(e))}</small>` : ""}</button>`;
+}
+function renderMessages() {
+  const l = comNonLus(); $("cnt-com").hidden = !l.length; $("cnt-com").textContent = l.length;
+  $("ag-msg").hidden = !l.length;
+  $("ag-msg").innerHTML = l.length ? `<h3><i class="ti ti-message"></i>${l.length > 1 ? l.length + " nouveaux messages" : "Nouveau message"} de l'accueil</h3>` + l.map(c => { const e = comEvt(c); return `<div class="ms"><div><b>${esc(c.txt)}</b><small>${esc(c.by || "Accueil")} · ${e ? `${esc(e.t)}, ${esc(jourLong(e.d))}` : "message général"}</small></div>${e ? `<button type="button" class="btn ghost sm" data-ag-open="${esc(e.id)}">Ouvrir</button>` : ""}<button type="button" class="btn sec sm" data-com-vu="${esc(c.id)}">Vu</button></div>`; }).join("") : "";
+}
+function drawAgComs() {
+  const l = S.agEdit ? comsDe(S.agEdit) : []; $("agf-coms").hidden = !l.length;
+  $("agf-coms").innerHTML = l.length ? "<b>Messages de l'accueil</b>" + l.map(c => `<div class="ms"><div><b>${esc(c.txt)}</b><small>${esc(c.by || "Accueil")} · ${esc(new Date(c.t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}${c.vu && c.vuPar ? " · vu par " + esc(c.vuPar) : ""}</small></div>${c.vu ? "" : `<button type="button" class="btn sec sm" data-com-vu="${esc(c.id)}">Vu</button>`}<button type="button" class="btn ghost-danger sm" data-com-del="${esc(c.id)}" aria-label="Supprimer ce message"><i class="ti ti-trash"></i></button></div>`).join("") : "";
 }
 function renderAgenda() {
-  $("ag-src").textContent = [S.agMeta.titre, S.agMeta.source].filter(Boolean).join(" · ");
-  $("ag-types").innerHTML = Object.entries(AGT).map(([k, [l, ic, c]]) => `<button type="button" class="agt-b" data-ag-new="${k}" style="--c:${c}"><i class="ti ti-${ic}"></i><span>${esc(l)}</span></button>`).join("");
-  const td = today(), A = agAll(), vis = e => !S.agHide.has(agType(e)), ext = (S.accExt || []).map(e => ({ ...e, salle: e.s, ext: true, type: "salle" }));
-  $("ag-filt").innerHTML = Object.entries(AGT).map(([k, [l, ic, c]]) => { const n = A.filter(e => agType(e) === k && (e.df || e.d) >= td).length; return `<button type="button" data-ag-f="${k}" aria-pressed="${!S.agHide.has(k)}" style="--c:${c}"><i class="ti ti-${ic}"></i>${esc(l)}<em>${n}</em></button>`; }).join("");
+  renderMessages();
+  const td = today(), q = norm($("ag-q").value.trim()), jours = S.agMode === "liste" || q;
+  const L = agTout().filter(e => (!S.agNat || natOf(e) === S.agNat) && (!q || norm([e.t, agPlace(e), e.org, e.qui].join(" ")).includes(q)));
+  const nats = [...new Set(agTout().map(natOf))];
+  $("ag-nat").innerHTML = '<option value="">Tout afficher</option>' + Object.entries(NATS).filter(([k]) => nats.includes(k) || k === S.agNat).map(([k, l]) => `<option value="${k}"${k === S.agNat ? " selected" : ""}>${esc(l)}</option>`).join("");
   document.querySelectorAll("#ag-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.agMode === S.agMode));
-  const L = [...A.filter(vis), ...ext.filter(vis)];
   let per = "", html = "";
-  if (S.agMode === "semaine") {
-    const m = monday(S.agRef), days = [...Array(7)].map((_, i) => addDays(m, i));
-    per = `Semaine du ${dISO(m).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} au ${dISO(days[6]).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
-    html = `<div class="agw">${days.map(s => { const all_ = L.filter(e => agOn(e, s)), lg = all_.filter(agLong), l = all_.filter(e => !agLong(e)).sort((a, b) => (a.h || "").localeCompare(b.h || "")); const d = dISO(s);
-      return `<div class="agw-d${s === td ? " td" : ""}${s < td ? " past" : ""}"><div class="agw-h"><span>${esc(d.toLocaleDateString("fr-FR", { weekday: "short" }))}</span><b>${d.getDate()}</b><button type="button" class="agw-add" data-ag-new="" data-ag-date="${s}" title="Ajouter le ${esc(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}" aria-label="Ajouter le ${esc(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}"><i class="ti ti-plus"></i></button></div><div class="agw-l">${lg.map(e => agChip(e, true)).join("")}${l.map(e => agChip(e)).join("") || `<button type="button" class="agw-none" data-ag-new="" data-ag-date="${s}">Libre</button>`}</div></div>`; }).join("")}</div>`;
-  } else if (S.agMode === "mois") {
-    const r = dISO(S.agRef), first = isoDay(new Date(r.getFullYear(), r.getMonth(), 1)), st = monday(first), mo = r.getMonth();
-    per = r.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    const cells = [...Array(42)].map((_, i) => addDays(st, i)); const rows = dISO(cells[35]).getMonth() === mo ? 6 : 5;
-    html = `<div class="agm"><div class="agm-h">${["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."].map(x => `<span>${x}</span>`).join("")}</div><div class="agm-g">${cells.slice(0, rows * 7).map(s => { const d = dISO(s), l = L.filter(e => agOn(e, s)).sort(agSort);
-      return `<div class="agm-c${d.getMonth() !== mo ? " out" : ""}${s === td ? " td" : ""}"><button type="button" class="agm-n" data-ag-week="${s}" title="Voir la semaine">${d.getDate()}</button>${l.slice(0, 3).map(e => agChip(e, true)).join("")}${l.length > 3 ? `<button type="button" class="agm-more" data-ag-week="${s}">+ ${l.length - 3} autre${l.length > 4 ? "s" : ""}</button>` : ""}<button type="button" class="agm-add" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${d.getDate()}"><i class="ti ti-plus"></i></button></div>`; }).join("")}</div></div>`;
+  if (jours) {
+    const de = q ? "2000-01-01" : S.agRef, dep = q ? L.reduce((m, e) => e.d < m ? e.d : m, td) : de, r = agJours(L, dep, S.agN).filter(([, l]) => l.length || (!q && !S.agNat)), plus = r.length > S.agN;
+    per = q ? `${L.length} résultat${L.length > 1 ? "s" : ""}` : S.agRef === td ? "À partir d'aujourd'hui" : "À partir du " + dISO(S.agRef).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+    html = r.slice(0, S.agN).map(([s, l]) => agJour(s, l)).join("") || empty("calendar", q ? "Rien ne correspond à cette recherche." : "Rien de prévu.");
+    if (plus) html += '<p class="suite"><button type="button" class="btn sec" id="ag-suite">Voir la suite</button></p>';
+  } else if (S.agMode === "semaine") {
+    const m = monday(S.agRef), days = [...Array(7)].map((_, i) => addDays(m, i)), f = (s, o) => dISO(s).toLocaleDateString("fr-FR", o);
+    per = `Du ${f(m, { day: "numeric", month: "long" })} au ${f(days[6], { day: "numeric", month: "long" })}`;
+    html = `<div class="agw">${days.map(s => { const l = L.filter(e => agOn(e, s)).sort(agTri);
+      return `<div class="agw-d${s === td ? " td" : ""}${s < td ? " past" : ""}"><div class="agw-h"><span>${esc(f(s, { weekday: "short" }))}</span><b>${dISO(s).getDate()}</b><button type="button" class="agw-add" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${esc(jourLong(s))}"><i class="ti ti-plus"></i></button></div><div class="agw-l">${l.map(e => agChip(e)).join("")}</div></div>`; }).join("")}</div>`;
   } else {
-    const ev = L.filter(e => S.agPast || (e.df || e.d) >= td).sort(agSort), days = [...new Set(ev.map(e => e.d))];
-    per = S.agPast ? "Tout l'agenda" : "À venir";
-    html = `<p style="margin:0 0 12px"><button type="button" class="btn ghost sm" id="ag-past">${S.agPast ? "Masquer les jours passés" : "Voir aussi les jours passés"}</button></p>` + (days.map(d => `<div class="ag-day${d < td ? " past" : ""}"><h3>${esc(dayLabel(d))}</h3><div class="agl">${ev.filter(e => e.d === d).map(e => agChip(e)).join("")}</div></div>`).join("") || empty("calendar", "Rien de prévu."));
+    const r = dISO(S.agRef), st = monday(isoDay(new Date(r.getFullYear(), r.getMonth(), 1))), mo = r.getMonth();
+    per = maj(r.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
+    const cells = [...Array(42)].map((_, i) => addDays(st, i)), rows = dISO(cells[35]).getMonth() === mo ? 6 : 5;
+    html = `<div class="agm"><div class="agm-h">${["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."].map(x => `<span>${x}</span>`).join("")}</div><div class="agm-g">${cells.slice(0, rows * 7).map(s => { const d = dISO(s), l = L.filter(e => agOn(e, s)).sort(agTri);
+      return `<div class="agm-c${d.getMonth() !== mo ? " out" : ""}${s === td ? " td" : ""}"><button type="button" class="agm-n" data-ag-jour="${s}" title="Voir ce jour">${d.getDate()}</button>${l.slice(0, 3).map(e => agChip(e, true)).join("")}${l.length > 3 ? `<button type="button" class="agm-more" data-ag-jour="${s}">+ ${l.length - 3} autre${l.length > 4 ? "s" : ""}</button>` : ""}</div>`; }).join("")}</div></div>`;
   }
-  $("ag-per").textContent = per.charAt(0).toUpperCase() + per.slice(1); $("ag-main").innerHTML = html;
-  renderAccSync();
+  $("ag-per").textContent = per; $("ag-main").innerHTML = html;
 }
+function renderJour() {
+  const td = today(), L = agTout(), r = agJours(L, td, 3).slice(0, 3);
+  $("j-prog").innerHTML = r.map(([s, l]) => agJour(s, l, "Rien de prévu aujourd'hui.")).join("");
+  const dm = [...S.dm.values()].filter(x => x.statut === "nouvelle").length, ms = comNonLus().length, nv = all().filter(t => t.statut === "nouveau").length;
+  const late = [...S.p.values()].filter(p => pretOpen(p) && pretLate(p)).length, tr = agTrx().filter(t => t.df >= td && !t.qui).length, pk = S.pk || 0, s = n => n > 1 ? "s" : "";
+  const l = [[dm, "valider", "inbox", `demande${s(dm)} à valider`], [ms, "agenda", "message", `message${s(ms)} de l'accueil`], [nv, "demandes", "tool", `signalement${s(nv)} à prendre en charge`], [late, "materiel", "package-export", `prêt${s(late)} en retard`], [tr, "travaux", "calendar-event", `travaux sans entreprise indiquée`], [pk, "parking", "parking", `alerte${s(pk)} parking`]].filter(x => x[0]);
+  $("j-faire").innerHTML = l.map(([n, h, i, t]) => `<a href="#${h}"><b>${n}</b><span>${t}</span><i class="ti ti-chevron-right"></i></a>`).join("") || '<p class="rien">Rien en attente.</p>';
+}
+const AJ = { tableau: ["Ajouter", () => $("aj-dlg").showModal()], agenda: ["Ajouter à l'agenda", () => agOpen(null, { type: "rdv" })], demandes: ["Nouveau signalement", () => location.hash = "saisie"], equipe: ["Nouveau signalement", () => location.hash = "saisie"], travaux: ["Ajouter des travaux", () => txOpen()], materiel: ["Noter un prêt", () => pretForm(true)], valider: ["Ajouter", () => $("aj-dlg").showModal()] };
+function pretForm(o) { $("pr-card").hidden = !o; if (o) { $("pr-card").scrollIntoView({ block: "start" }); scrollTo(0, 0); $("pr-mat").focus(); } }
+function menuPage(v) {
+  const a = AJ[v]; $("top-new").hidden = !a; if (a) $("top-new").querySelector("span").textContent = a[0];
+  const p = { equipe: "demandes", saisie: "demandes" }[v] || v;
+  document.querySelectorAll(".side a").forEach(x => x.getAttribute("href") === "#" + p ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
+  document.querySelectorAll(".vt a").forEach(x => x.toggleAttribute("aria-current", x.getAttribute("href") === "#" + v));
+  if (matchMedia("(max-width:960px)").matches) $("nav-plus").open = false; else if ($("nav-plus").querySelector(".bas a:not(.tel)[aria-current]")) $("nav-plus").open = true;
+  if (v !== "materiel") $("pr-card").hidden = true;
+}
+$("top-new").addEventListener("click", () => AJ[S.view]?.[1]());
+$("aj-dlg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b && e.target !== $("aj-dlg")) return; $("aj-dlg").close(); const k = b?.dataset.aj; if (!k) return;
+  if (k === "travaux") return txOpen(); if (k === "saisie") { location.hash = "saisie"; return; }
+  if (k === "pret") { location.hash = "materiel"; setTimeout(() => pretForm(true), 80); return; }
+  agOpen(null, { type: k, d: today() });
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) { if (!e.target.closest("#nav-plus") && matchMedia("(max-width:960px)").matches) $("nav-plus").open = false; return; }
+  const er = x => toast(x.message || "Action impossible", "alert-triangle");
+  if (b.dataset.comVu) TALOS.ecrit("commentaire-vu", { i: b.dataset.comVu }).catch(er);
+  else if (b.dataset.comDel) confirmBtn(b, () => TALOS.ecrit("commentaire-supprime", { i: b.dataset.comDel }).catch(er));
+  else if (b.dataset.agJour) { S.agRef = b.dataset.agJour; S.agMode = "liste"; renderAgenda(); }
+  else if (b.id === "ag-suite") { S.agN += 20; renderAgenda(); }
+  else if (b.id === "pr-x") { S.prDem = null; drawPrDem(); $("pr-form").reset(); pretForm(false); }
+  else if (b.id === "agf-trx") { const d = $("agf-d").value, t = $("agf-t").value; $("ag-dlg").close(); txOpen(); $("txf-d").value = d; $("txf-t").value = t; }
+});
+$("ag-q").addEventListener("input", renderAgenda); $("ag-nat").addEventListener("change", () => { S.agNat = $("ag-nat").value; renderAgenda(); });
 function agOpen(id, preset) {
   const e = id ? S.a.get(id) : null; if (id && !e) return;
   S.agEdit = e ? id : null; S.agForce = "";
-  const o = e ? { ...e, type: agType(e) } : { type: "rdv", d: S.agRef < today() ? today() : S.agRef, ...(preset || {}) };
+  const o = e ? { ...e, type: agType(e) } : { type: "rdv", d: S.view !== "agenda" || S.agRef < today() ? today() : S.agRef, ...(preset || {}) };
   if (!e && o.acc == null) o.acc = !!AGT[o.type]?.[3];
   $("agf-h1").textContent = e ? "Modifier" : "Ajouter à l'agenda";
-  $("agf-ty").innerHTML = Object.entries(AGT).map(([k, [l, ic, c]]) => `<button type="button" data-agf-ty="${k}" aria-pressed="${k === o.type}" style="--c:${c}"><i class="ti ti-${ic}"></i>${esc(l)}</button>`).join("");
+  $("agf-ty").innerHTML = Object.entries(AGT).map(([k, [l, ic, c]]) => `<button type="button" data-agf-ty="${k}" aria-pressed="${k === o.type}" style="--c:${c}"><i class="ti ti-${ic}"></i>${esc(l)}</button>`).join("") + (e || S.agDem ? "" : '<button type="button" id="agf-trx" style="--c:#a84a06"><i class="ti ti-tools"></i>Travaux</button>');
+  $("agf-pd").open = !!(o.org || o.nb || o.log || (e && agTasks(e.id).length)); drawAgComs();
   $("agf").dataset.type = o.type;
   $("agf-t").value = o.t || ""; $("agf-t").placeholder = AG_PH[o.type] || "";
   $("agf-d").value = o.d || today(); $("agf-h").value = o.h || ""; $("agf-hf").value = o.hf || "";
@@ -955,7 +1028,7 @@ async function agSave(ev) {
     await store("agd", S.a, "hdv-agd", e);
     if (demId && S.dm.get(demId)) await demStore({ ...S.dm.get(demId), statut: "acceptee", agId: id, by: me(), decidedAt: Date.now() });
     if (prev && prev.d !== e.d) { try { for (const t of agTasks(id).filter(t => OPEN.has(t.statut) && t.datePrevue === prev.d)) await patch(t, { datePrevue: e.d, journal: [...(t.journal || []), jr(`Évènement déplacé au ${fmtISO(e.d)}`)].slice(-100) }); } catch { toast("Une tâche de préparation n'a pas suivi la nouvelle date", "alert-triangle"); } }
-    S.agDem = null; $("ag-dlg").close(); S.agRef = e.d; toast(prev ? "Modifié" : demId ? "Demande acceptée et ajoutée à l'agenda" : "Ajouté à l'agenda"); renderAgenda();
+    S.agDem = null; $("ag-dlg").close(); if (S.view === "agenda" && (S.agMode !== "liste" || e.d < S.agRef)) S.agRef = e.d; toast(prev ? "Modifié" : demId ? "Demande acceptée et ajoutée à l'agenda" : "Ajouté à l'agenda"); renderAgenda();
   } catch {}
 }
 function agDelete() {
@@ -973,7 +1046,6 @@ const accType = e => ({ mariage: "mariage", ceremonie: "ceremonie", evenement: "
 const accItems = () => agAll().filter(e => e.acc && agPlace(e)).sort(agSort).map(e => ({ id: e.id, t: e.t, type: accType(e), s: agPlace(e), d: e.d, h: e.h || "", hf: e.hf || "", df: agLong(e) ? e.df : "", n: e.n || "", by: e.by || "", maj: e.updatedAt || 0 }));
 const accCall = (mode, extra) => ({ server: "Artifacts", tool: "render_artifact", input: { slug: S.accSlug, input: { mode, from: "talos", ...(extra || {}) } } });
 async function renderAccSync() {
-  $("ag-sync-card").hidden = true; return;
   const box = $("ag-sync"); if (!box) return;
   $("ag-sync-card").hidden = !S.accSlug || S.local;
   if (!S.accSlug || S.local || !S.agLoaded) return; // jamais avant le chargement complet de l'agenda : une liste vide effacerait l'écran de l'accueil
@@ -1152,7 +1224,7 @@ function renderValider() {
   $("dm-tabs").innerHTML = tabs.map(([k, l]) => `<button type="button" data-dtab="${k}" aria-pressed="${S.dtab === k}">${l}<em>${L.filter(x => x.statut === k).length}</em></button>`).join("");
   const l = L.filter(x => x.statut === S.dtab).sort((a, b) => S.dtab === "nouvelle" ? a.createdAt - b.createdAt : (b.decidedAt || b.createdAt) - (a.decidedAt || a.createdAt));
   $("dm-list").innerHTML = l.map(demCard).join("") || empty("inbox", S.dtab === "nouvelle" ? "Aucune demande à valider." : "Rien dans cette liste.");
-  $("dm-form").href = FORM2_URL; $("dm-form").textContent = FORM2_URL.replace("https://", "");
+  $("dm-form").href = FORM2_URL; $("dm-form").textContent = "Voir le formulaire des agents";
 }
 function demAccept(id) {
   const x = S.dm.get(id); if (!x) return;
@@ -1161,7 +1233,7 @@ function demAccept(id) {
     setTimeout(() => agOpen(null, { type: "salle", t: (x.objet || "Réservation") + (x.nom ? ` (${x.nom}${x.service ? ", " + x.service : ""})` : ""), d: x.d || today(), h: x.h || "", hf: x.hf || "", salle: x.salle || "", org: [x.nom, x.service].filter(Boolean).join(" · "), nb: x.nb || "", n: x.besoins || "", acc: true }), 60);
   } else {
     S.prDem = id; location.hash = "materiel";
-    setTimeout(() => { $("pr-emp").value = x.nom || ""; $("pr-svc").value = x.service || ""; $("pr-usage").value = x.usage || ""; $("pr-sortie").value = x.retrait || today(); $("pr-ret").value = x.retour || ""; $("pr-notes").value = ""; drawPrDem(); $("pr-mat").focus(); }, 60);
+    setTimeout(() => { $("pr-emp").value = x.nom || ""; $("pr-svc").value = x.service || ""; $("pr-usage").value = x.usage || ""; $("pr-sortie").value = x.retrait || today(); $("pr-ret").value = x.retour || ""; $("pr-notes").value = ""; drawPrDem(); pretForm(true); }, 60);
   }
 }
 function drawPrDem() {
@@ -1235,9 +1307,6 @@ function renderTxWall() {
 }
 async function renderAccueil() {
   const box = $("acc-emb"), op = $("acc-open");
-  $("acc-none").hidden = true; box.hidden = false; op.hidden = false; op.href = "accueil.html";
-  if (!box.querySelector("iframe")) box.innerHTML = '<iframe src="accueil.html#gestion" title="Écran de l\'accueil" allow="fullscreen" style="width:100%;height:100%;border:0;border-radius:14px"></iframe>';
-  return;
   if (!S.accSlug) { $("acc-none").hidden = false; box.hidden = true; op.hidden = true; return; }
   $("acc-none").hidden = true; box.hidden = false; op.hidden = false; op.href = S.accSlug;
   if (S.accEmb && S.accEmbSlug === S.accSlug) return;
@@ -1296,14 +1365,13 @@ async function connect() {
   const fail = e => { clearTimeout(timer); S.loaded = true; showMsg(e?.code === "revoked" ? "La connexion aux données a été interrompue ; l'affichage peut être ancien." : "Les signalements n'ont pas pu être chargés (" + (e?.code || "erreur") + ")."); renderAll(); };
   S.db.doc("config/main").onSnapshot(s => { if (s.exists) { const c = s.data(); S.cfg = { equipe: c.equipe || [], membres: c.membres || {}, annuaire: c.annuaire || [], services: c.services?.length ? [...c.services] : SERVICES.slice(), sla: { 1: 2, 2: 24, 3: 120, 4: 360, ...(c.sla || {}) } }; fillServices(); renderAll(); } }, () => {});
   let owner = false; try { owner = !!(await user?.isOwner?.()); } catch {}
-  S.db.doc("config/accueil").onSnapshot(s => { const u = s.exists ? s.data().slug : ""; S.accSlug = typeof u === "string" && /^https:\/\/claude\.ai\/artifact\//.test(u) ? u : ""; if (S.view === "accueil") renderAccueil(); }, () => {});
+  S.db.doc("config/accueil").onSnapshot(s => { const u = s.exists ? s.data().slug : ""; S.accSlug = typeof u === "string" && /^https:\/\/claude\.ai\/artifact\//.test(u) ? u : ""; }, () => {});
   if (owner) S.db.doc("config/apps").onSnapshot(s => { S.apps = s.exists && Array.isArray(s.data().list) ? s.data().list.filter(a => a && typeof a.u === "string") : []; drawApps(); }, () => {});
   let synced = false;
   for (const [col, map] of [["mat", S.m], ["pret", S.p], ["agd", S.a], ["dem", S.dm]]) S.db.collection(col).onSnapshot(s => { if (col === "agd" && !s.metadata?.fromCache) S.agLoaded = true; for (const ch of s.docChanges()) ch.type === "removed" ? map.delete(ch.doc.id) : map.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id }); renderAll(); }, () => {});
-  let com = [], res = new Set();
-  const nonLus = () => { const n = com.filter(c => !c.vu && (!c.res || res.has(c.res))).length; $("cnt-com").hidden = !n; $("cnt-com").textContent = n; };
-  S.db.collection("com").onSnapshot(s => { com = s.docs.map(d => d.data()); nonLus(); }, () => {});
-  S.db.collection("res").onSnapshot(s => { res = new Set(s.docs.map(d => d.id)); nonLus(); S.accExt = s.docs.filter(d => !d.id.startsWith("g-")).map(d => { const x = d.data(); return { id: "x-" + d.id, t: x.t || "", s: x.s || "", d: x.d || "", h: x.h || "", hf: x.hf || "", df: x.df || "" }; }).filter(x => x.t && x.d); if (S.view === "agenda" && !$("ag-dlg").open) renderAgenda(); }, () => {});
+  const maj2 = () => { renderMessages(); if ($("ag-dlg").open) drawAgComs(); else if (["agenda", "tableau"].includes(S.view)) render(); };
+  S.db.collection("com").onSnapshot(s => { S.com = s.docs.map(d => ({ ...d.data(), id: d.id })); maj2(); }, () => {});
+  S.db.collection("res").onSnapshot(s => { S.accExt = s.docs.filter(d => !d.id.startsWith("g-")).map(d => { const x = d.data(); return { id: "x-" + d.id, t: x.t || "", s: x.s || "", d: x.d || "", h: x.h || "", hf: x.hf || "", df: x.df || "" }; }).filter(x => x.t && x.d); maj2(); }, () => {});
   S.db.doc("config/agenda").onSnapshot(s => { S.agMeta = s.exists ? s.data() : {}; renderAll(); }, () => {});
   S.db.collection("sig").onSnapshot(s => {
     for (const ch of s.docChanges()) ch.type === "removed" ? S.t.delete(ch.doc.id) : S.t.set(ch.doc.id, { ...ch.doc.data(), ref: ch.doc.id });

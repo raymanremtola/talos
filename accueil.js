@@ -16,7 +16,6 @@ const hF = h => { if (!h) return ""; const [a, b] = h.split(":"); return `${+a}h
 const enMin = h => { const [a, b] = h.split(":"); return a * 60 + +b; };
 const duree = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ""}`;
 const maj1 = s => s.charAt(0).toUpperCase() + s.slice(1);
-const typeDe = e => { const l = (TY[e.type] || TY.autre)[0]; return l && l !== "Réservation" && !e.t.toLowerCase().includes(l.toLowerCase()) ? l : ""; };
 const SANS_FIN = 120; // un évènement sans heure de fin reste « en ce moment » deux heures
 
 function tick() { const d = new Date(); $("clk").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`; $("dte").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
@@ -27,69 +26,77 @@ function etatDe(e, td, m) {
   const a = enMin(e.h), z = e.hf && e.hf > e.h ? enMin(e.hf) : a + SANS_FIN;
   return m < a ? "avenir" : m < z ? "now" : "past";
 }
+const NAT = { mariage: "Mariage", reunion: "Réunion", ceremonie: "Cérémonie", evenement: "Évènement", salle: "Réservation", travaux: "Travaux", autre: "Autre" };
+const puce = e => { const n = NAT[e.type] ? e.type : "autre"; return `<span class="nat n-${n}">${NAT[n]}</span>`; };
+const titre = e => { const m = e.type === "mariage" && e.t.match(/^mariage\s+(?:de\s+|d['’]\s*)?(?=(?:M\.|Mme|Mlle|MM\.|Monsieur|Madame)\s)(.+)$/i); return m ? m[1].replace(/ et de (?=(?:M\.|Mme|Mlle|Monsieur|Madame)\s)/i, " et ") : e.t; };
+const mots = s => norme(s).split(/[^a-z0-9]+/).filter(x => x.length > 2), norme = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const finCourte = (e, d) => { const a = dI(e.df), b = dI(d); return `jusqu'au ${a.getDate()}${a.getMonth() === b.getMonth() ? "" : " " + a.toLocaleDateString("fr-FR", { month: "short" })}`; };
+function ouTra(e) { const t = mots(e.t), niv = e.niv === "Rez-de-chaussée" ? "RDC" : e.niv; return [mots(e.s).every(x => t.includes(x)) ? "" : e.s, niv === "RDC" && t.includes("rdc") ? "" : niv].filter(Boolean).join(", "); }
 
-function row(e, etat) {
-  const jr = multi(e) || !e.h, ty = typeDe(e), fin = e.hf ? `jusqu'à ${hF(e.hf)}` : "";
-  const t = jr ? `<div class="t jr">Toute la journée</div>` : `<div class="t">${esc(hF(e.h))}${fin ? `<small>${esc(fin)}</small>` : ""}</div>`;
-  const det = [etat === "now" ? "<b>En ce moment</b>" : etat === "past" ? "Terminé" : "", esc(ty), `<b>${esc(e.s || "Salle à préciser")}</b>`, multi(e) ? `jusqu'au ${esc(shortD(e.df))}` : "", multi(e) && e.h ? esc(`${hF(e.h)}${e.hf ? " à " + hF(e.hf) : ""}`) : ""].filter(Boolean).join(" · ");
-  return `<article class="r ${etat}">${t}<div><h3>${esc(e.t)}</h3><p>${det}</p>${e.n ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}</div>${comBtn(e.id)}</article>`;
+function row(e, d, etat, note) {
+  const tra = e.type === "travaux", long = multi(e) && e.df > d;
+  const h = tra || multi(e) || !e.h ? (long ? `<small>${esc(finCourte(e, d))}</small>` : multi(e) ? "<small>dernier jour</small>" : tra ? "" : "<small>journée</small>") : `<b>${esc(hF(e.h))}</b>${e.hf ? `<small>à ${esc(hF(e.hf))}</small>` : ""}`;
+  const l2 = tra ? [e.qui ? `<b>${esc(e.qui)}</b>` : "", esc(ouTra(e))].filter(Boolean).join(" · ") + (e.qui ? "" : ' <i class="ap">intervenant à préciser</i>') : esc(e.s || "Salle à préciser");
+  return `<article class="r ${etat}${tra ? " tra" : ""}"><div class="t">${h}</div>${puce(e)}<div class="x"><h3>${esc(titre(e))}${etat === "now" ? ' <em class="ec">en ce moment</em>' : etat === "past" ? ' <em class="ec">terminé</em>' : ""}</h3><p>${l2}</p>${e.n && note ? `<p class="cs">${esc(e.n)}</p>` : ""}</div>${tra ? "" : comBtn(e.id)}</article>`;
 }
 
 function une(k, e, on, ou, av, serre) {
-  const c = serre || e.t.length > 100 ? "s" : e.t.length > 52 ? "m" : "";
-  return `<section class="${c}"><p class="k${on ? " on" : ""}">${esc(k)}</p><h2>${esc(e.t)}</h2><p class="ou"><b>${esc(e.s || "Salle à préciser")}</b>${ou ? " · " + esc(ou) : ""}</p>${e.n && !serre ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}${av == null ? "" : `<div class="av"><i style="width:${av}%"></i></div>`}${serre ? "" : comBtn(e.id)}</section>`;
+  const t = titre(e), c = serre || t.length > 90 ? "s" : t.length > 46 ? "m" : "";
+  return `<section class="${c}"><p class="k${on ? " on" : ""}">${esc(k)}</p>${puce(e)}<h2>${esc(t)}</h2><p class="ou"><b>${esc(e.s || "Salle à préciser")}</b>${ou ? ", " + esc(ou) : ""}</p>${av == null ? "" : `<div class="av"><i style="width:${av}%"></i></div>`}</section>`;
 }
+S.tra = new Map(); S.sem = "";
+(async () => { const db = await window.claude.use("db"); db.collection("tra").onSnapshot(s => { S.tra = new Map(s.docs.map(d => [d.id, { ...d.data(), id: d.id, type: "travaux" }])); render(); }); })();
 function ajuste() { const u = $("une"), p = u.parentElement; for (const d of [false, true]) { p.classList.toggle("dense", d); for (let k = 1; k >= (d ? .55 : .8); k -= .05) { u.style.fontSize = k + "em"; if (u.scrollHeight <= u.clientHeight + 1) return; } } }
 addEventListener("resize", () => S.mode === "ecran" && ajuste());
-S.tra = new Map();
-const periode = e => { const a = dI(e.d), b = e.df ? dI(e.df) : null, m = x => x.toLocaleDateString("fr-FR", { month: "short" }); return !b ? `${a.getDate()} ${m(a)}` : a.getMonth() === b.getMonth() ? `${a.getDate()} au ${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} au ${b.getDate()} ${m(b)}`; };
-const quiTra = e => e.qui ? esc(e.qui) : "<i>Intervenant à préciser</i>";
-function renderTravaux(td, dem) {
-  const L = [...S.tra.values()].filter(e => (e.df || e.d) >= td).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t)), jour = L.filter(e => e.d <= td);
-  pose($("int"), jour.length ? `<p class="k">Travaux aujourd'hui</p>` + jour.slice(0, 3).map(e => `<div><b>${quiTra(e)}</b><span>${esc(e.t)}</span></div>`).join("") + (jour.length > 3 ? `<div><span>et ${jour.length - 3} autres, liste à droite</span></div>` : "") : "");
-  pose($("tra"), L.length ? `<h2>Travaux en cours et prévus</h2><div class="trl" id="tl" tabindex="0">` + L.map(e => { const on = e.d <= td; return `<article class="${on ? "on" : ""}"><div class="q">${on ? "<b>Aujourd'hui</b>" : e.d === dem ? "<b>Demain</b>" : `<b>${esc(periode(e))}</b>`}${on || e.d === dem ? (e.df && e.df > td ? `<small>jusqu'au ${esc(shortD(e.df))}</small>` : "") : `<small>${esc(e.df ? "" : dI(e.d).toLocaleDateString("fr-FR", { weekday: "long" }))}</small>`}</div><div><h3>${esc(e.t)}</h3><p>${esc([e.s, e.niv].filter(Boolean).join(" · ") || "Lieu à préciser")}</p>${e.n ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}</div><div class="w">${quiTra(e)}</div></article>`; }).join("") + "</div>" : "");
-}
-(async () => { const db = await window.claude.use("db"); db.collection("tra").onSnapshot(s => { S.tra = new Map(s.docs.map(d => [d.id, d.data()])); render(); }); })();
 
 function pose(el, html) { if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html; }
 
+const plusJ = (s, n) => { const d = dI(s); d.setDate(d.getDate() + n); return iso(d); };
+const jourDe = (e, d) => e.d <= d && (e.df > e.d ? e.df : e.d) >= d;
+
 function renderScreen() {
-  const n = new Date(), td = iso(n), m = n.getHours() * 60 + n.getMinutes(), A = all().sort(sortE);
-  const T = A.filter(e => e.d <= td && (e.df || e.d) >= td).map(e => [e, etatDe(e, td, m)]), de = x => T.filter(([, s]) => s === x).map(([e]) => e);
-  const now = de("now"), apres = de("avenir"), jour = de("jour"), past = de("past"), suite = A.filter(e => e.d > td);
+  const n = new Date(), td = iso(n), dem = plusJ(td, 1), m = n.getHours() * 60 + n.getMinutes(), A = all().sort(sortE), W = [...S.tra.values()].sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
+  const T = A.filter(e => jourDe(e, td)).map(e => [e, etatDe(e, td, m)]), de = x => T.filter(([, s]) => s === x).map(([e]) => e), now = de("now"), apres = de("avenir"), jour = de("jour"), past = de("past");
   let h = "";
-  if (now.length) {
-    const L = now.slice(0, 3); h = L.map(e => une("En ce moment", e, true, e.hf ? `jusqu'à ${hF(e.hf)}` : `depuis ${hF(e.h)}`, e.hf ? Math.round((m - enMin(e.h)) / (enMin(e.hf) - enMin(e.h)) * 100) : null, L.length > 1)).join("");
-  } else if (apres.length) { const L = apres.filter(e => e.h === apres[0].h).slice(0, 3); h = L.map(e => une(`À suivre dans ${duree(enMin(e.h) - m)}`, e, false, `à ${hF(e.h)}`, null, L.length > 1)).join(""); }
-  else if (jour.length) h = jour.slice(0, 2).map(e => une("Aujourd'hui", e, false, multi(e) ? `jusqu'au ${shortD(e.df)}` : "toute la journée", null, jour.length > 1)).join("");
-  else if (S.ok) { const p = suite[0]; h = `<section class="calme"><h2>${past.length ? "Le programme du jour est terminé" : "Aucune réservation aujourd'hui"}</h2>${p ? `<p class="ou">Prochaine date : <b>${esc(longD(p.d))}</b>${p.h ? " à " + esc(hF(p.h)) : ""}</p>` : ""}</section>`; }
+  if (now.length) { const L = now.slice(0, 3); h = L.map(e => une("En ce moment", e, true, e.hf ? `jusqu'à ${hF(e.hf)}` : `depuis ${hF(e.h)}`, e.hf ? Math.round((m - enMin(e.h)) / (enMin(e.hf) - enMin(e.h)) * 100) : null, L.length > 1)).join(""); }
+  else if (apres.length) { const L = apres.filter(e => e.h === apres[0].h).slice(0, 3); h = L.map(e => une(`Dans ${duree(enMin(e.h) - m)}`, e, false, `à ${hF(e.h)}`, null, L.length > 1)).join(""); }
+  else if (S.ok) { const p = A.find(e => e.d > td); h = `<section class="calme"><h2>${past.length ? "Les <span class=\"nb\">rendez-vous</span> du jour sont terminés" : "Aucun <span class=\"nb\">rendez-vous</span> aujourd'hui"}</h2>${p ? `<p class="ou">Prochain : <b>${esc(longD(p.d))}</b>${p.h ? " à " + esc(hF(p.h)) : ""}</p>` : ""}</section>`; }
   pose($("une"), h);
   const salles = [...new Set(T.map(([e]) => e.s).filter(Boolean))];
   const lib = s => { const c = now.find(e => e.s === s), j = jour.find(e => e.s === s), x = apres.find(e => e.s === s);
     return c ? [1, c.hf ? `Occupée jusqu'à ${hF(c.hf)}` : "Occupée"] : j ? [1, "Réservée toute la journée"] : x ? [0, `Libre jusqu'à ${hF(x.h)}`] : [0, "Libre"]; };
   pose($("rooms"), salles.length ? salles.map(s => { const [o, t] = lib(s); return `<div class="${o ? "occ" : ""}"><b>${esc(s)}</b><span>${esc(t)}</span></div>`; }).join("") : S.ok ? "<p>Aucune salle réservée aujourd'hui</p>" : "");
-  const lim = iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 14)), dem = iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1));
-  let S2 = suite.filter(e => e.d <= lim); if (!S2.length) S2 = suite.slice(0, 5);
-  const bloc = (d, nom, corps) => { const x = dI(d), w = maj1(x.toLocaleDateString("fr-FR", { weekday: "long" })), mo = x.toLocaleDateString("fr-FR", { month: "long" }); return `<section class="j${d === td ? " auj" : ""}"><header><b>${x.getDate()}</b><span><em>${nom || w}</em> ${nom ? w.toLowerCase() : mo}</span></header><div>${corps}</div></section>`; };
-  let p = "";
-  if (T.length) {
-    const passe = past.map(e => row(e, "past")).join("");
-    p += bloc(td, "Aujourd'hui", (past.length > 2 ? `<details class="fin"${S.finOuvert ? " open" : ""}><summary>${past.length} terminés aujourd'hui</summary>${passe}</details>` : passe) + T.filter(([, s]) => s === "now" || s === "avenir").map(([e, s]) => row(e, s)).join("") + jour.map(e => row(e, "jour")).join(""));
+  const lundi = plusJ(td, -((n.getDay() + 6) % 7)), sems = [1, 2, 3, 4].map(i => plusJ(lundi, 7 * i)); if (!sems.includes(S.sem)) S.sem = "";
+  const court = s => dI(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er ");
+  pose($("sem"), [["", "Prochains jours"], ...sems.map((s, i) => [s, i ? `Sem. du ${court(s)}` : "Semaine prochaine"])].map(([v, l]) => `<button type="button" data-sem="${v}" aria-pressed="${S.sem === v}">${l}</button>`).join(""));
+  const vu = new Set(), blocs = [], X = d => [A.filter(e => jourDe(e, d)), W.filter(e => jourDe(e, d))];
+  const debut = S.sem || td, fin = S.sem ? plusJ(S.sem, 6) : plusJ(td, 60);
+  for (let d = debut; d <= fin; d = plusJ(d, 1)) {
+    const [ev, tr] = X(d); if (!ev.length && !tr.length && d !== td) continue;
+    if (!S.sem && d > plusJ(td, 9) && blocs.length > 4) break;
+    const seul = d !== td && !tr.length && ev.every(multi), cle = seul ? ev.map(e => e.id).join() : "", av = blocs[blocs.length - 1];
+    if (seul && av && av.cle === cle && av.b === plusJ(d, -1)) { av.b = d; continue; }
+    blocs.push({ a: d, b: d, cle, ev, tr });
   }
-  for (const d of [...new Set(S2.map(e => e.d))]) p += bloc(d, d === dem ? "Demain" : "", S2.filter(e => e.d === d).map(e => row(e, "avenir")).join(""));
-  renderTravaux(td, dem); ajuste();
-  const el = $("lst"), y = el.scrollTop; pose(el, p || (S.ok ? `<p class="vd">Aucune réservation à venir.</p>` : "")); el.scrollTop = y;
+  const p = blocs.map(({ a, b, ev, tr }) => {
+    const note = e => { const k = vu.has(e.id); vu.add(e.id); return !k; }, L = [...ev.filter(e => e.h && !multi(e)), ...ev.filter(e => !e.h || multi(e))], et = e => a === td ? etatDe(e, td, m) : "avenir";
+    const passe = L.filter(e => et(e) === "past"), reste = L.filter(e => et(e) !== "past"), lignes = l => l.map(e => row(e, a, et(e), note(e))).join("");
+    const nom = a !== b ? `<b>Du ${esc(longD(a))} au ${esc(longD(b))}</b>` : a === td ? `<b>Aujourd'hui</b> ${esc(longD(a))}` : a === dem ? `<b>Demain</b> ${esc(longD(a))}` : `<b>${esc(maj1(longD(a)))}</b>`;
+    return `<section class="j${a === td ? " auj" : ""}"><h2>${nom}</h2>${passe.length > 2 ? `<details class="fin"${S.finOuvert ? " open" : ""}><summary>${passe.length} terminés</summary>${lignes(passe)}</details>` : lignes(passe)}${lignes(reste)}${tr.map(e => row(e, a, "avenir", note(e))).join("")}${L.length || tr.length ? "" : '<p class="vd">Rien de prévu</p>'}</section>`;
+  }).join("");
+  const el = $("lst"), y = el.scrollTop; pose(el, S.ok ? p || '<p class="vd">Rien de prévu cette semaine</p>' : ""); el.scrollTop = y;
+  ajuste(); suite();
 }
-function defile(trouve) {
-  let pause = Date.now() + 9000, sens = 1, pos = 0, av = 0, vu = null; const stop = () => { pause = Date.now() + 25000; }, lent = matchMedia("(prefers-reduced-motion: reduce)");
-  const pas = t => { const el = trouve(), dt = Math.min(60, t - av); av = t;
-    if (el !== vu) { vu = el; if (el) { for (const x of ["pointerdown", "pointermove", "wheel", "touchstart", "keydown"]) el.addEventListener(x, stop, { passive: true }); el.scrollTop = pos; } }
-    const max = el ? el.scrollHeight - el.clientHeight : 0;
-    if (max > 4 && Date.now() > pause && !lent.matches && !$("com").open && S.mode === "ecran") { if (Math.abs(el.scrollTop - pos) > 2) pos = el.scrollTop; pos += sens * dt * .022 * (sens < 0 ? 6 : 1); pos = Math.max(0, Math.min(max, pos)); el.scrollTop = pos; if (pos <= 0 || pos >= max) { sens = pos <= 0 ? 1 : -1; pause = Date.now() + 9000; } }
-    requestAnimationFrame(pas); };
-  requestAnimationFrame(pas); return stop;
+function suite() { const el = $("lst"); $("plus").hidden = el.scrollHeight - el.clientHeight - el.scrollTop < 12; }
+{
+  const el = $("lst"); let retour = 0;
+  const geste = () => { clearTimeout(retour); retour = setTimeout(() => { if ($("com").open) return geste(); S.sem = ""; render(); el.scrollTo({ top: 0 }); }, 120000); };
+  for (const x of ["pointerdown", "wheel", "touchstart", "keydown"]) document.addEventListener(x, geste, { passive: true });
+  el.addEventListener("scroll", suite, { passive: true }); addEventListener("resize", suite);
+  el.addEventListener("toggle", ev => { S.finOuvert = ev.target.open; suite(); }, true);
+  $("plus").addEventListener("click", () => el.scrollBy({ top: el.clientHeight * .8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  $("sem").addEventListener("click", ev => { const b = ev.target.closest("[data-sem]"); if (!b) return; S.sem = b.dataset.sem; render(); el.scrollTop = 0; suite(); $("sem").querySelector('[aria-pressed="true"]').focus(); });
 }
-{ const stop = defile(() => $("lst")); $("lst").addEventListener("toggle", ev => { S.finOuvert = ev.target.open; stop(); }, true); defile(() => $("tl")); }
 
 function renderGestion() {
   const td = iso(new Date()), A = all().sort(sortE);
@@ -152,7 +159,7 @@ document.addEventListener("click", e => {
 $("f").addEventListener("submit", save);
 
 tick(); setInterval(tick, 1000); setInterval(() => S.mode === "ecran" && render(), 30000);
-const veutGestion = location.hash === "#gestion"; setTimeout(() => S.canKnown || setMode("ecran"));
+const veutGestion = false; setTimeout(() => S.canKnown || setMode("ecran"));
 
 (async () => {
   try {
@@ -185,7 +192,7 @@ const veutGestion = location.hash === "#gestion"; setTimeout(() => S.canKnown ||
 const C = { l: new Map(), res: null };
 const comsDe = id => [...C.l.values()].filter(c => (c.res || "") === id).sort((a, b) => a.t - b.t);
 const comHeure = t => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const comBtn = id => { const l = comsDe(id), nv = S.canEdit && l.some(c => !c.vu); return `<button type="button" class="cb${l.length ? " a" : ""}${nv ? " nv" : ""}" data-com="${esc(id)}"><i class="ti ti-message"></i>${l.length ? `${l.length} commentaire${l.length > 1 ? "s" : ""}` : "Commenter"}</button>`; };
+const comBtn = id => { const l = comsDe(id), nv = S.canEdit && l.some(c => !c.vu); return `<button type="button" class="cb${l.length ? " a" : ""}${nv ? " nv" : ""}" data-com="${esc(id)}" title="Commenter"><i class="ti ti-message"></i>${l.length ? `${l.length}<span> commentaire${l.length > 1 ? "s" : ""}</span>` : "<span>Commenter</span>"}</button>`; };
 function comBadge() { const n = comsDe("").length; $("com-g").innerHTML = `<i class="ti ti-message"></i> Message général${n ? ` (${n})` : ""}`; }
 function comDessine() {
   const e = C.res ? S.r.get(C.res) : null; if (C.res && !e) return $("com").close();
