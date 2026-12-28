@@ -53,6 +53,56 @@ function pose(el, html) { if (el.dataset.h === html) return; el.dataset.h = html
 
 const plusJ = (s, n) => { const d = dI(s); d.setDate(d.getDate() + n); return iso(d); };
 const jourDe = (e, d) => e.d <= d && (e.df > e.d ? e.df : e.d) >= d;
+const SALLES = ["Salle des mariages", "Salle d'attente des mariages", "Salle du conseil", "Salle des commissions", "Salle de réunion", "Salle maquette", "Salon d'honneur", "Salons de l'Hôtel de Ville", "Accueil"];
+function sallesDe(lieu) {
+  let t = norme(lieu).replace(/’/g, "'"); const r = [], si = (x, n) => x.test(t) && r.push(SALLES[n]);
+  if (/attente/.test(t)) { r.push(SALLES[1]); t = t.replace(/(salle )?d.attente( des? mariages?)?/g, ""); }
+  si(/salle (des? )?mariages?/, 0); si(/salle (du )?conseil/, 2); si(/salle (des? )?commissions?/, 3); si(/salle (des? )?reunions?/, 4); si(/maquette/, 5); si(/salons? d.honneur|tous les salons/, 6); si(/salons de l|tous les salons|^ *(les )?salons *$/, 7); si(/^ *accueil *$/, 8);
+  return r;
+}
+S.occ = []; S.pl = null; // S.pl = { jour, salle, fixe }
+(async () => { const db = await window.claude.use("db"); db.collection("occ").onSnapshot(s => { S.occ = s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, salles: x.s || [], cache: true }; }); render(); }); })();
+const occupations = () => [...all().map(e => ({ ...e, salles: sallesDe(e.s) })), ...S.occ].filter(e => e.salles.length).sort((a, b) => a.d.localeCompare(b.d) || (a.h || "").localeCompare(b.h || ""));
+function etatSalle(O, salle, td, m) {
+  const L = O.filter(e => e.salles.includes(salle) && jourDe(e, td)).map(e => [e, etatDe(e, td, m)]), c = L.find(([, x]) => x === "now")?.[0], j = L.some(([, x]) => x === "jour"), a = L.find(([, x]) => x === "avenir")?.[0];
+  if (c) { let f = c.hf; for (const [e] of L) if (f && e.h && e.h <= f && e.hf > f) f = e.hf; return [1, f ? `Occupée jusqu'à ${hF(f)}` : "Occupée"]; }
+  return j ? [1, "Réservée toute la journée"] : a ? [0, `Libre jusqu'à ${hF(a.h)}`] : [0, "Libre"];
+}
+const heures = e => multi(e) || !e.h ? "Toute la journée" : hF(e.h) + (e.hf ? ` à ${hF(e.hf)}` : "");
+const nomJour = (d, td) => { const x = d === td ? "Aujourd'hui" : d === plusJ(td, 1) ? "Demain" : ""; return x ? `<b>${x}</b> ${esc(longD(d))}` : `<b>${esc(maj1(longD(d)))}</b>`; };
+function dessineSalles() {
+  const n = new Date(), td = iso(n), m = n.getHours() * 60 + n.getMinutes(), O = occupations(), P = S.pl, el = $("pl"); if (P.jour < td) P.jour = td;
+  let h = `<header><h2>${P.salle ? esc(P.salle) : "Planning des salles"}</h2><button type="button" id="pl-x"><i class="ti ti-x"></i> Fermer</button></header>`;
+  if (P.salle) {
+    const [o, t] = etatSalle(O, P.salle, td, m), L = O.filter(e => e.salles.includes(P.salle)), J = [];
+    for (let d = td; d <= plusJ(td, 90) && J.length < 40; d = plusJ(d, 1)) { const l = L.filter(e => jourDe(e, d) && !(d === td && etatDe(e, td, m) === "past")); if (l.length) J.push([d, l]); }
+    h += `<nav><button type="button" data-salle="">‹ Toutes les salles</button><span class="maint${o ? " occ" : ""}">En ce moment : <b>${esc(t.charAt(0).toLowerCase() + t.slice(1))}</b></span></nav><div class="pll" tabindex="0">`
+      + (J.map(([d, l]) => `<section class="j${d === td ? " auj" : ""}"><h2>${nomJour(d, td)}</h2>${l.map(e => `<div class="pr"><b>${esc(heures(e))}</b>${e.cache ? '<span class="nat n-occ">Occupée</span><span class="mut">Réservée par le service</span>' : `${puce(e)}<span>${esc(titre(e))}</span>`}</div>`).join("")}</section>`).join("") || '<p class="vd">Aucune réservation à venir</p>')
+      + (J.length ? '<p class="vd">Libre le reste du temps</p>' : "") + "</div>";
+  } else {
+    h += `<nav><button type="button" data-pj="-1" aria-label="Jour précédent"${P.jour === td ? " disabled" : ""}><i class="ti ti-chevron-left"></i></button><span class="jr">${nomJour(P.jour, td)}</span><button type="button" data-pj="1" aria-label="Jour suivant"><i class="ti ti-chevron-right"></i></button>${P.jour === td ? "" : '<button type="button" data-pj="0">Aujourd\'hui</button>'}</nav><div class="pll" tabindex="0">`
+      + SALLES.map(x => { const l = O.filter(e => e.salles.includes(x) && jourDe(e, P.jour)), [o, t] = P.jour === td ? etatSalle(O, x, td, m) : [l.length, l.length ? "" : "Libre"];
+        return `<button type="button" class="ps" data-salle="${esc(x)}"><span class="n"><b>${esc(x)}</b>${l.length && t ? `<small class="${o ? "occ" : ""}">${esc(t)}</small>` : ""}</span><span class="c">${l.map(e => { const p = P.jour === td && etatDe(e, td, m) === "past"; return `<i class="n-${e.cache ? "occ" : NAT[e.type] ? e.type : "autre"}${p ? " p" : ""}"><b>${esc(heures(e))}</b> ${e.cache ? "Occupée" : NAT[e.type] || "Autre"}</i>`; }).join("") || "<em>Libre toute la journée</em>"}</span><i class="ti ti-chevron-right"></i></button>`; }).join("") + "</div>";
+  }
+  const y = el.querySelector(".pll")?.scrollTop || 0, f = el.contains(document.activeElement); if (el.dataset.h === h) return;
+  pose(el, h); if (P.vue === P.salle + P.jour) el.querySelector(".pll").scrollTop = y; P.vue = P.salle + P.jour; if (f) el.querySelector("nav button:not([disabled])")?.focus();
+}
+function ouvreSalles(salle, fixe) { S.pl = { jour: iso(new Date()), salle: salle || "", fixe: fixe || S.pl?.fixe }; $("pl").hidden = false; $("pl-o").setAttribute("aria-expanded", "true"); dessineSalles(); }
+function fermeSalles() { if (!S.pl) return; S.pl = null; $("pl").hidden = true; $("pl-o").setAttribute("aria-expanded", "false"); }
+{
+  let mi = 0; const zone = [$("pl"), $("pl-o").parentElement];
+  zone[1].addEventListener("pointerover", ev => { const b = ev.target.closest("button"); clearTimeout(mi); if (ev.pointerType !== "mouse" || !b || S.pl?.fixe) return; mi = setTimeout(() => ouvreSalles(b.dataset.salle), 280); });
+  zone[0].addEventListener("pointerenter", () => clearTimeout(mi));
+  for (const z of zone) z.addEventListener("pointerleave", ev => { clearTimeout(mi); if (ev.pointerType === "mouse" && !S.pl?.fixe) mi = setTimeout(fermeSalles, 650); });
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.id === "pl-o") { clearTimeout(mi); if (S.pl?.fixe) { fermeSalles(); return; } ouvreSalles("", true); }
+    else if (b.id === "pl-x") { fermeSalles(); $("pl-o").focus(); }
+    else if (b.dataset.salle !== undefined) { clearTimeout(mi); const j = S.pl?.jour; ouvreSalles(b.dataset.salle, true); if (j && !b.dataset.salle) { S.pl.jour = j; dessineSalles(); } }
+    else if (b.dataset.pj) { S.pl.fixe = true; const k = +b.dataset.pj, td = iso(new Date()); S.pl.jour = k ? plusJ(S.pl.jour, k) : td; dessineSalles(); }
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && S.pl && !$("com").open) { fermeSalles(); $("pl-o").focus(); } });
+}
 
 function renderScreen() {
   const n = new Date(), td = iso(n), dem = plusJ(td, 1), m = n.getHours() * 60 + n.getMinutes(), A = all().sort(sortE), W = [...S.tra.values()].sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
@@ -62,10 +112,9 @@ function renderScreen() {
   else if (apres.length) { const L = apres.filter(e => e.h === apres[0].h).slice(0, 3); h = L.map(e => une(`Dans ${duree(enMin(e.h) - m)}`, e, false, `à ${hF(e.h)}`, null, L.length > 1)).join(""); }
   else if (S.ok) { const p = A.find(e => e.d > td); h = `<section class="calme"><h2>${past.length ? "Les <span class=\"nb\">rendez-vous</span> du jour sont terminés" : "Aucun <span class=\"nb\">rendez-vous</span> aujourd'hui"}</h2>${p ? `<p class="ou">Prochain : <b>${esc(longD(p.d))}</b>${p.h ? " à " + esc(hF(p.h)) : ""}</p>` : ""}</section>`; }
   pose($("une"), h);
-  const salles = [...new Set(T.map(([e]) => e.s).filter(Boolean))];
-  const lib = s => { const c = now.find(e => e.s === s), j = jour.find(e => e.s === s), x = apres.find(e => e.s === s);
-    return c ? [1, c.hf ? `Occupée jusqu'à ${hF(c.hf)}` : "Occupée"] : j ? [1, "Réservée toute la journée"] : x ? [0, `Libre jusqu'à ${hF(x.h)}`] : [0, "Libre"]; };
-  pose($("rooms"), salles.length ? salles.map(s => { const [o, t] = lib(s); return `<div class="${o ? "occ" : ""}"><b>${esc(s)}</b><span>${esc(t)}</span></div>`; }).join("") : S.ok ? "<p>Aucune salle réservée aujourd'hui</p>" : "");
+  const O = occupations(), salles = SALLES.filter(x => O.some(e => e.salles.includes(x) && jourDe(e, td)));
+  pose($("rooms"), salles.length ? salles.map(x => { const [o, t] = etatSalle(O, x, td, m); return `<button type="button" data-salle="${esc(x)}" class="${o ? "occ" : ""}"><b>${esc(x)}</b><span>${esc(t)}</span></button>`; }).join("") : S.ok ? "<p>Aucune salle réservée aujourd'hui</p>" : "");
+  if (S.pl) dessineSalles();
   const lundi = plusJ(td, -((n.getDay() + 6) % 7)), sems = [1, 2, 3, 4].map(i => plusJ(lundi, 7 * i)); if (!sems.includes(S.sem)) S.sem = "";
   const court = s => dI(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er ");
   pose($("sem"), [["", "Prochains jours"], ...sems.map((s, i) => [s, i ? `Sem. du ${court(s)}` : "Semaine prochaine"])].map(([v, l]) => `<button type="button" data-sem="${v}" aria-pressed="${S.sem === v}">${l}</button>`).join(""));
@@ -90,7 +139,7 @@ function renderScreen() {
 function suite() { const el = $("lst"); $("plus").hidden = el.scrollHeight - el.clientHeight - el.scrollTop < 12; }
 {
   const el = $("lst"); let retour = 0;
-  const geste = () => { clearTimeout(retour); retour = setTimeout(() => { if ($("com").open) return geste(); S.sem = ""; render(); el.scrollTo({ top: 0 }); }, 120000); };
+  const geste = () => { clearTimeout(retour); retour = setTimeout(() => { if ($("com").open) return geste(); S.sem = ""; fermeSalles(); render(); el.scrollTo({ top: 0 }); }, 120000); };
   for (const x of ["pointerdown", "wheel", "touchstart", "keydown"]) document.addEventListener(x, geste, { passive: true });
   el.addEventListener("scroll", suite, { passive: true }); addEventListener("resize", suite);
   el.addEventListener("toggle", ev => { S.finOuvert = ev.target.open; suite(); }, true);
