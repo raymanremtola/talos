@@ -12,36 +12,74 @@ const all = () => [...S.r.values()].filter(e => e && e.d && e.t);
 const sortE = (a, b) => (a.d + (a.h || "")).localeCompare(b.d + (b.h || ""));
 const multi = e => !!(e.df && e.df > e.d);
 
-function tick() { const d = new Date(); $("clk").innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<s>:${pad(d.getSeconds())}</s>`; $("dte").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+const hF = h => { if (!h) return ""; const [a, b] = h.split(":"); return `${+a}h${b === "00" ? "" : b}`; };
+const enMin = h => { const [a, b] = h.split(":"); return a * 60 + +b; };
+const duree = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ""}`;
+const maj1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const typeDe = e => { const l = (TY[e.type] || TY.autre)[0]; return l && l !== "Réservation" && !e.t.toLowerCase().includes(l.toLowerCase()) ? l : ""; };
+const SANS_FIN = 120; // un évènement sans heure de fin reste « en ce moment » deux heures
 
-const ROLL = new Map();
-function fill(el, html) {
-  el.classList.remove("roll"); el.innerHTML = `<div class="tr">${html}</div>`;
-  const tr = el.firstElementChild, h = el.clientHeight;
-  if (!h || tr.scrollHeight <= h + 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  tr.innerHTML = html + `<div class="dh" style="text-align:center;color:var(--mut);text-transform:none">↺ début de la liste</div>` + html;
-  const dy = tr.scrollHeight / 2 + 4; el.style.setProperty("--dy", `-${dy}px`); el.style.setProperty("--dur", Math.max(15, dy / 28) + "s"); el.classList.add("roll");
+function tick() { const d = new Date(); $("clk").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`; $("dte").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+
+function etatDe(e, td, m) {
+  if (e.d > td) return "avenir";
+  if (multi(e) || !e.h) return "jour";
+  const a = enMin(e.h), z = e.hf && e.hf > e.h ? enMin(e.hf) : a + SANS_FIN;
+  return m < a ? "avenir" : m < z ? "now" : "past";
 }
 
-function row(e, big, td, hm, nxt) {
-  const today = e.d <= td && (e.df || e.d) >= td, now = today && e.h && e.h <= hm && (e.hf ? e.hf > hm : false), past = today && !multi(e) && e.hf && e.hf <= hm;
-  const [tl, tc] = TY[e.type] || TY.autre;
-  return `<div class="r ${tc}${big ? " big" : ""}${now ? " now" : ""}${past ? " past" : ""}${e === nxt ? " next" : ""}"><div class="t">${esc(e.h || "Journée")}${e.hf ? `<small>${esc(e.hf)}</small>` : ""}</div><div class="x">${now ? '<em class="tag g">En ce moment</em>' : e === nxt ? '<em class="tag b">À suivre</em>' : tl ? `<span class="ty">${esc(tl)}</span>` : ""}<b>${esc(e.t)}</b><span><i class="ti ti-map-pin"></i>${esc(e.s || "Salle à préciser")}${multi(e) ? ` · jusqu'au ${esc(shortD(e.df))}` : ""}</span>${e.n ? `<span><i class="ti ti-info-circle"></i>${esc(e.n)}</span>` : ""}${comBtn(e.id)}</div></div>`;
+function row(e, etat) {
+  const jr = multi(e) || !e.h, ty = typeDe(e), fin = e.hf ? `jusqu'à ${hF(e.hf)}` : "";
+  const t = jr ? `<div class="t jr">Toute la journée</div>` : `<div class="t">${esc(hF(e.h))}${fin ? `<small>${esc(fin)}</small>` : ""}</div>`;
+  const det = [etat === "now" ? "<b>En ce moment</b>" : etat === "past" ? "Terminé" : "", esc(ty), `<b>${esc(e.s || "Salle à préciser")}</b>`, multi(e) ? `jusqu'au ${esc(shortD(e.df))}` : "", multi(e) && e.h ? esc(`${hF(e.h)}${e.hf ? " à " + hF(e.hf) : ""}`) : ""].filter(Boolean).join(" · ");
+  return `<article class="r ${etat}">${t}<div><h3>${esc(e.t)}</h3><p>${det}</p>${e.n ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}</div>${comBtn(e.id)}</article>`;
 }
+
+function une(k, e, on, ou, av, serre) {
+  const c = serre || e.t.length > 100 ? "s" : e.t.length > 52 ? "m" : "";
+  return `<section class="${c}"><p class="k${on ? " on" : ""}">${esc(k)}</p><h2>${esc(e.t)}</h2><p class="ou"><b>${esc(e.s || "Salle à préciser")}</b>${ou ? " · " + esc(ou) : ""}</p>${e.n && !serre ? `<p class="cs"><b>Consigne :</b> ${esc(e.n)}</p>` : ""}${av == null ? "" : `<div class="av"><i style="width:${av}%"></i></div>`}${serre ? "" : comBtn(e.id)}</section>`;
+}
+function ajuste() { const u = $("une"); for (let k = 1; k >= .55; k -= .05) { u.style.fontSize = k + "em"; if (u.scrollHeight <= u.clientHeight + 1) break; } }
+addEventListener("resize", () => S.mode === "ecran" && ajuste());
+
+function pose(el, html) { if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html; }
 
 function renderScreen() {
-  const n = new Date(), td = iso(n), hm = pad(n.getHours()) + ":" + pad(n.getMinutes()), A = all().sort(sortE);
-  const t1 = A.filter(e => e.d <= td && (e.df || e.d) >= td), nxt = t1.find(e => e.h && e.h > hm && e.d === td);
-  $("t1").textContent = "Aujourd'hui · " + n.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); $("n1").textContent = t1.length;
-  if (t1.length) fill($("l1"), t1.map(e => row(e, true, td, hm, nxt)).join(""));
-  else { const up = A.find(e => e.d > td); $("l1").innerHTML = `<div class="none"><i class="ti ti-calendar-check"></i><b>Aucune réservation aujourd'hui</b>${up ? `<span>Prochaine : ${esc(longD(up.d))}${up.h ? " à " + esc(up.h) : ""}<br>${esc(up.t)} · ${esc(up.s || "")}</span>` : ""}</div>`; }
-  const rooms = [...new Set(A.filter(e => e.d <= td && (e.df || e.d) >= td).map(e => e.s).filter(Boolean))];
-  $("rooms").innerHTML = rooms.length ? rooms.map(s => { const l = t1.filter(e => e.s === s), cur = l.find(e => !e.h || (e.h <= hm && (!e.hf || e.hf > hm))), nx = l.find(e => e.h && e.h > hm);
-    return `<div class="rm${cur ? " busy" : nx ? " soon" : ""}"><b>${esc(s)}</b><span>${cur ? `Occupée${cur.hf ? " jusqu'à " + esc(cur.hf) : ""}` : nx ? `Libre · réservée à ${esc(nx.h)}` : "Libre pour le reste de la journée"}</span></div>`; }).join("") : `<div class="none" style="padding:14px"><span>Aucune salle réservée aujourd'hui</span></div>`;
-  const a2 = []; let c = 0;
-  for (let i = 1; i <= 7; i++) { const s = iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() + i)), l = A.filter(e => e.d === s); if (l.length) { a2.push(`<div class="dh">${i === 1 ? "Demain · " : ""}${esc(longD(s))}</div>`, ...l.map(e => row(e, false, td, hm, null))); c += l.length; } }
-  $("n2").textContent = c;
-  if (a2.length) fill($("l2"), a2.join("")); else $("l2").innerHTML = `<div class="none" style="padding:20px"><span>Rien de prévu dans les 7 prochains jours</span></div>`;
+  const n = new Date(), td = iso(n), m = n.getHours() * 60 + n.getMinutes(), A = all().sort(sortE);
+  const T = A.filter(e => e.d <= td && (e.df || e.d) >= td).map(e => [e, etatDe(e, td, m)]), de = x => T.filter(([, s]) => s === x).map(([e]) => e);
+  const now = de("now"), apres = de("avenir"), jour = de("jour"), past = de("past"), suite = A.filter(e => e.d > td);
+  let h = "";
+  if (now.length) {
+    const L = now.slice(0, 3); h = L.map(e => une("En ce moment", e, true, e.hf ? `jusqu'à ${hF(e.hf)}` : `depuis ${hF(e.h)}`, e.hf ? Math.round((m - enMin(e.h)) / (enMin(e.hf) - enMin(e.h)) * 100) : null, L.length > 1)).join("");
+  } else if (apres.length) { const L = apres.filter(e => e.h === apres[0].h).slice(0, 3); h = L.map(e => une(`À suivre dans ${duree(enMin(e.h) - m)}`, e, false, `à ${hF(e.h)}`, null, L.length > 1)).join(""); }
+  else if (jour.length) h = jour.slice(0, 2).map(e => une("Aujourd'hui", e, false, multi(e) ? `jusqu'au ${shortD(e.df)}` : "toute la journée", null, jour.length > 1)).join("");
+  else if (S.ok) { const p = suite[0]; h = `<section class="calme"><h2>${past.length ? "Le programme du jour est terminé" : "Aucune réservation aujourd'hui"}</h2>${p ? `<p class="ou">Prochaine date : <b>${esc(longD(p.d))}</b>${p.h ? " à " + esc(hF(p.h)) : ""}</p>` : ""}</section>`; }
+  pose($("une"), h);
+  const salles = [...new Set(T.map(([e]) => e.s).filter(Boolean))];
+  const lib = s => { const c = now.find(e => e.s === s), j = jour.find(e => e.s === s), x = apres.find(e => e.s === s);
+    return c ? [1, c.hf ? `Occupée jusqu'à ${hF(c.hf)}` : "Occupée"] : j ? [1, "Réservée toute la journée"] : x ? [0, `Libre jusqu'à ${hF(x.h)}`] : [0, "Libre"]; };
+  pose($("rooms"), salles.length ? salles.map(s => { const [o, t] = lib(s); return `<div class="${o ? "occ" : ""}"><b>${esc(s)}</b><span>${esc(t)}</span></div>`; }).join("") : S.ok ? "<p>Aucune salle réservée aujourd'hui</p>" : "");
+  const lim = iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 14)), dem = iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1));
+  let S2 = suite.filter(e => e.d <= lim); if (!S2.length) S2 = suite.slice(0, 5);
+  const bloc = (d, nom, corps) => { const x = dI(d), w = maj1(x.toLocaleDateString("fr-FR", { weekday: "long" })), mo = x.toLocaleDateString("fr-FR", { month: "long" }); return `<section class="j${d === td ? " auj" : ""}"><header><b>${x.getDate()}</b><span><em>${nom || w}</em> ${nom ? w.toLowerCase() : mo}</span></header><div>${corps}</div></section>`; };
+  let p = "";
+  if (T.length) {
+    const passe = past.map(e => row(e, "past")).join("");
+    p += bloc(td, "Aujourd'hui", (past.length > 2 ? `<details class="fin"${S.finOuvert ? " open" : ""}><summary>${past.length} terminés aujourd'hui</summary>${passe}</details>` : passe) + T.filter(([, s]) => s === "now" || s === "avenir").map(([e, s]) => row(e, s)).join("") + jour.map(e => row(e, "jour")).join(""));
+  }
+  for (const d of [...new Set(S2.map(e => e.d))]) p += bloc(d, d === dem ? "Demain" : "", S2.filter(e => e.d === d).map(e => row(e, "avenir")).join(""));
+  ajuste();
+  const el = $("lst"), y = el.scrollTop; pose(el, p || (S.ok ? `<p class="vd">Aucune réservation à venir.</p>` : "")); el.scrollTop = y;
+}
+{
+  let pause = Date.now() + 9000, sens = 1, pos = 0; const el = $("lst"), stop = () => { pause = Date.now() + 25000; };
+  for (const x of ["pointerdown", "pointermove", "wheel", "touchstart", "keydown"]) el.addEventListener(x, stop, { passive: true });
+  el.addEventListener("toggle", ev => { S.finOuvert = ev.target.open; stop(); }, true);
+  const lent = matchMedia("(prefers-reduced-motion: reduce)"); let av = 0;
+  const pas = t => { const dt = Math.min(60, t - av); av = t; const max = el.scrollHeight - el.clientHeight;
+    if (max > 4 && Date.now() > pause && !lent.matches && !$("com").open && S.mode === "ecran") { if (Math.abs(el.scrollTop - pos) > 2) pos = el.scrollTop; pos += sens * dt * .022 * (sens < 0 ? 6 : 1); pos = Math.max(0, Math.min(max, pos)); el.scrollTop = pos; if (pos <= 0 || pos >= max) { sens = pos <= 0 ? 1 : -1; pause = Date.now() + 9000; } }
+    requestAnimationFrame(pas); };
+  requestAnimationFrame(pas);
 }
 
 function renderGestion() {
