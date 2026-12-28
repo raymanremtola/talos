@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://spjynaifckmkgtsipnvc.supabase.co; frame-src 'self'; form-action 'self'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+
+<title>Parking Hôtel de Ville</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Lato;font-weight:400;src:url(lato-400.woff2)}
+@font-face{font-family:Lato;font-weight:700;src:url(lato-700.woff2)}
+@font-face{font-family:Lato;font-weight:900;src:url(lato-900.woff2)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e151b);--ink:light-dark(#15202a,#e9eff4);--mut:light-dark(#55636f,#a3b1bd);--line:light-dark(#dbe2e8,#2a3641);--soft:light-dark(#f2f6f9,#18222b);--band:light-dark(#0f70b7,#0b4f82);--blue:light-dark(#0b62a3,#7cc0f2);--red:light-dark(#c9050f,#ff8b8f);--redbg:light-dark(#fdeced,#3c171a);--ora:light-dark(#8a5200,#f5bd6a);--orabg:light-dark(#fff3dc,#38290f);--card:light-dark(#fff,#141d25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Lato,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,32px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
+button:hover{border-color:var(--blue)}
+button.pri{background:#0f70b7;border-color:#0f70b7;color:#fff}button.pri:hover{background:#0b5c98}
+button.dan{color:var(--red)}
+button.lk{border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:3px;min-height:32px}
+:focus-visible{outline:3px solid #f5a300;outline-offset:2px}
+input,select{min-height:44px;border:1px solid light-dark(#9aa8b4,#4a5a68);border-radius:8px;background:var(--card);padding:0 12px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;flex:none;accent-color:#0f70b7}
+header .w{display:flex;align-items:center;gap:18px;padding-block:12px;flex-wrap:wrap}
+header img{height:58px;background:#fff;border-radius:6px;padding:3px}
+h1{font-size:clamp(23px,3.4vw,34px);font-weight:900;line-height:1.05;margin:0;flex:1 1 230px}
+nav{display:flex;gap:4px}
+nav a{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:700}
+nav a[aria-current]{background:var(--soft);color:var(--blue)}
+.n{background:#d3060f;color:#fff;border-radius:20px;font-size:14px;line-height:1;padding:4px 8px}
+.band{background:var(--band);color:#fff}
+.bays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-inline:5px solid #fff}
+.bays button{border:0;border-radius:0;border-right:5px solid #fff;background:none;color:#fff;text-align:left;padding:26px 18px 16px;min-height:158px;display:flex;flex-direction:column;justify-content:flex-end;font-size:17px}
+.bays button:last-child{border-right:0}
+.bays b{font-size:clamp(46px,7vw,76px);font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
+.bays button:hover{background:#ffffff1f}
+.bays button[aria-pressed=true]{background:#fff;color:#0b5c98}
+.bays button:focus-visible{outline-offset:-6px}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;padding-block:18px 10px;align-items:center}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button[aria-pressed=true]{background:#0f70b7;color:#fff;border-color:#0f70b7}
+.go{display:flex;align-items:center;gap:12px;background:var(--redbg);color:var(--red);font-weight:700;border-radius:8px;padding:6px 14px;margin-top:16px;flex-wrap:wrap;justify-content:space-between}
+.go button{color:inherit}
+h2{font-size:23px;font-weight:900;margin:22px 0 6px;line-height:1.15}
+h2 span{color:var(--mut);font-weight:400}
+.hd>button{margin-block:14px 8px}.hd{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--soft)}
+td:first-child,th:first-child{padding-left:4px}
+.nm{border:0;background:none;padding:0;text-align:left;font-weight:700;min-height:36px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.pl{white-space:nowrap}
+.ac{text-align:right;white-space:nowrap}.ac button{min-height:38px;padding:0 12px;margin-left:6px}
+.dot{display:inline-block;background:var(--redbg);color:var(--red);border-radius:6px;font-size:14px;font-weight:700;padding:1px 7px;margin-left:8px}
+.dot.o{background:var(--orabg);color:var(--ora)}
+.mut{color:var(--mut)}.empty{padding:26px 4px;color:var(--mut)}
+.al{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.al li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line)}
+.al .x{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.al .x input{width:190px}.al strong{display:block}
+.al li.r strong{color:var(--red)}.al li.done{opacity:.6}
+.al label{display:flex;gap:12px;align-items:center;min-height:36px;cursor:pointer}
+.addr{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:10px;margin-top:12px}
+.foot{display:flex;gap:10px;flex-wrap:wrap;padding-block:26px 48px;align-items:center}
+.stk{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px}.stk input{width:70px;min-height:38px}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(560px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;box-shadow:-10px 0 40px #0005}
+dialog::backdrop{background:#0008}
+.dh{background:var(--band);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;gap:12px;align-items:start}
+.dh h2{margin:0;color:#fff}.dh p{margin:3px 0 0}.dh button{background:none;color:#fff;border-color:#fff9}
+.db{padding:18px 22px 40px}.db h3{font-size:17px;margin:26px 0 8px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:12px}.f>label{font-weight:700;font-size:15px}.f>label>input,.f>label>select{font-weight:400;font-size:16px;margin-top:4px}.f .l{grid-column:1/-1}
+.ck{display:flex;gap:10px;align-items:center}.warn{background:var(--orabg);color:var(--ora);border-radius:8px;padding:9px 12px;font-weight:700}
+.warn:empty{display:none}
+nav.ext a{color:var(--mut);font-weight:400;border:1px solid var(--line)}nav.ext a:hover{color:var(--blue);border-color:var(--blue)}
+.lien{margin-top:10px}.lien a{color:var(--blue);font-weight:700}
+#res{display:none}
+body.emb header img,body.emb h1,body.emb .ext{display:none}body.emb header .w{padding-block:6px}
+body.res{background:transparent}body.res>*{display:none!important}body.res>#res{display:block!important}
+#res button{display:block;width:100%;text-align:left;border-radius:12px;padding:16px 18px;font-weight:400;height:auto}
+#res h2{margin:0 0 4px;font-size:20px;display:flex;justify-content:space-between;gap:10px}#res h2 small{font-size:14px;color:var(--blue);font-weight:700}
+#res .fig{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 4px}#res .fig b{font-size:26px;font-weight:900;margin-right:5px}#res .fig .r b{color:var(--red)}
+#res li{padding:5px 0;border-top:1px solid var(--line)}#res ul{list-style:none;margin:8px 0 0;padding:0}
+.hi{list-style:none;padding:0;margin:0}.hi li{padding:8px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15202a;color:#fff;border-radius:10px;padding:8px 10px 8px 18px;display:flex;gap:14px;align-items:center;z-index:9;max-width:calc(100% - 24px);width:max-content;border:0;margin:0;inset-block-start:auto;inset-inline-end:auto}
+#toast:not(:popover-open){display:none}
+#toast button{background:#fff;color:#15202a;border:0;min-height:38px}#toast button[hidden]{display:none}
+@media(max-width:900px){.tool{grid-template-columns:1fr auto}.tool #q{grid-column:1/-1}.tool .seg{grid-column:1/-1}.tool .seg button{flex:1}.tool>button{width:100%}.tool{grid-template-columns:1fr 1fr}}
+@media(max-width:860px){
+thead{display:none}tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 0;border-bottom:1px solid var(--line);column-gap:10px}
+td{border:0;padding:1px 4px;align-self:center}td.w2{grid-column:1/-1}td.w2:empty,td.hm{display:none}.ac{grid-column:1/-1;text-align:left;padding-top:6px}.ac button{margin:0 6px 0 0}
+}
+@media(max-width:680px){
+.seg button{padding:0 6px;font-size:15px}
+header img{height:46px}h1{flex:1 1 180px}nav{width:100%}nav a{flex:1;justify-content:center;padding:0 6px}
+.bays{grid-template-columns:1fr 1fr}.bays button{min-height:104px;padding:14px 14px 10px;font-size:16px}.bays button:nth-child(2){border-right:0}.bays button:nth-child(-n+2){border-bottom:5px solid #fff}
+.al li{grid-template-columns:1fr}.al .x{justify-content:flex-start}.addr{grid-template-columns:1fr 1fr}.addr input:first-child{grid-column:1/-1}}
+@media(max-width:420px){.f{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:s .18s ease-out}@keyframes s{from{transform:translateX(40px);opacity:.4}}}
+body.emb .bays button{min-height:112px;padding:16px 18px 12px}body.emb .bays b{font-size:clamp(38px,5vw,54px)}
+</style></head><body>
+<header><div class="w"><img src="logo.png" alt="Ville de Clichy-la-Garenne"><h1>Parking de l'Hôtel de Ville</h1>
+<nav aria-label="Rubriques"><a href="#cartes">Cartes</a><a href="#alertes">Alertes <span class="n" id="na" hidden></span></a><a href="#historique">Historique</a></nav>
+</div></header>
+<main>
+<section id="v-cartes">
+<div class="band"><div class="w"><div class="bays" id="bays"></div></div></div>
+<div class="w"><div class="go" id="go" hidden></div>
+<div class="tool"><input id="q" type="search" placeholder="Nom, numéro, plaque ou fonction" aria-label="Rechercher une carte" autocomplete="off">
+<div class="seg" id="seg" role="group" aria-label="Catégorie"><button data-c="">Tous</button><button data-c="Élu">Élus</button><button data-c="Administration">Administration</button></div>
+<button class="pri" data-a="new" data-m="attr">Attribuer une carte</button><button class="pri" data-a="new" data-m="pret">Prêter une carte</button></div>
+<div id="list"></div>
+<div class="foot"><button data-a="pdf">Liste en PDF, à imprimer</button><button data-a="xls">Liste en Excel</button><button data-a="new" data-m="add">Ajouter une nouvelle carte</button></div></div>
+</section>
+<section id="v-alertes" hidden><div class="w"><div id="alb"></div>
+<div><h2>Demandes de cartes reçues dans Talos</h2><div id="tl"></div></div>
+<h2>Ajouter un rappel</h2><form class="addr" id="fr"><input id="r-t" required maxlength="300" placeholder="Exemple : relancer Vinci" aria-label="Rappel"><input id="r-d" type="date" aria-label="Date du rappel, facultative"><button class="pri">Ajouter</button></form><div class="foot"></div></div></section>
+<section id="v-historique" hidden><div class="w"><h2>Historique des mouvements</h2><input id="hq" type="search" placeholder="Filtrer par nom, numéro ou action" aria-label="Filtrer l'historique"><div id="hist" style="padding-block:12px 48px"></div></div></section>
+</main>
+<div id="res"></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<datalist id="dl-n"></datalist><datalist id="dl-f"></datalist>
+<div id="toast" popover="manual" role="status"><span></span><button data-a="undo">Annuler</button></div>
+<script src="config.js"></script>
+<script src="shim.js"></script>
+<script src="parking.js"></script></body></html>

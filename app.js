@@ -24,7 +24,7 @@ const ICO = { elec: "bolt", plomb: "droplet", cvc: "temperature", serr: "key", b
 const SOURCES = [["tel", "Appel téléphonique", "phone"], ["accueil", "Passage à l'accueil", "user"], ["mail", "Courriel", "mail"], ["constat", "Constat de l'équipe", "eye"], ["qr", "QR code", "qrcode"], ["autre", "Autre", "dots"]];
 const SRC = Object.fromEntries(SOURCES.map(s => [s[0], s]));
 const FLOORS = ["2e étage", "1er étage", "Rez-de-chaussée", "Sous-sol"];
-const TITLES = { valider: "Demandes de prêt et de salle", agenda: "Agenda et salles", accueil: "Écran de l'accueil", tableau: "Tableau de bord", saisie: "Nouveau signalement", demandes: "Signalements", rapport: "Rapport d'activité", qr: "QR codes pour les agents", catalogue: "Catalogue des signalements", reglages: "Réglages", equipe: "Équipe et tâches", travaux: "Travaux programmés et en attente", materiel: "Matériel prêté", agenda: "Agenda et salles" };
+const TITLES = { valider: "Demandes de prêt et de salle", agenda: "Agenda et salles", accueil: "Écran de l'accueil", parking: "Parking de l'Hôtel de Ville", tableau: "Tableau de bord", saisie: "Nouveau signalement", demandes: "Signalements", rapport: "Rapport d'activité", qr: "QR codes pour les agents", catalogue: "Catalogue des signalements", reglages: "Réglages", equipe: "Équipe et tâches", travaux: "Travaux programmés et en attente", materiel: "Matériel prêté", agenda: "Agenda et salles" };
 const S = { t: new Map(), cfg: { equipe: [], services: SERVICES.slice(), sla: { 1: 2, 2: 24, 3: 120, 4: 360 } },
   db: null, apps: [], ok: false, checked: false, local: false, assets: null, dl: null, mcp: null, loaded: false, view: "", tab: "ouverts",
   sync: { state: "idle", at: 0, msg: "", n: 0 } };
@@ -58,11 +58,11 @@ const appUrl = k => { const a = S.apps.find(x => x.k === k); return a && /^https
 function goLinks(t) {
   const l = [], k = doorKey(t);
   if (k && appUrl("suivi")) l.push(`<a class="btn sec" target="_blank" rel="noopener" data-go="plan-${esc(k)}" href="${esc(appUrl("suivi"))}#plan-${esc(k)}"><i class="ti ti-map-2"></i>Voir la porte sur le plan</a>`);
-  if (BAD(t) && appUrl("parking")) l.push(`<a class="btn sec" target="_blank" rel="noopener" data-go="parking" href="${esc(appUrl("parking"))}"><i class="ti ti-parking"></i>Ouvrir les cartes de parking</a>`);
+  if (BAD(t) && window.TALOS_MOI?.parking) l.push(`<a class="btn sec" href="#parking"><i class="ti ti-parking"></i>Ouvrir les cartes de parking</a>`);
   return l.length ? `<div class="golinks">${l.join("")}</div>` : "";
 }
 function drawApps() {
-  const l = inp ? [] : S.apps.filter(a => appUrl(a.k));
+  const l = inp ? [] : S.apps.filter(a => a.k !== "parking" && appUrl(a.k));
   $("apps").hidden = !l.length;
   $("apps").innerHTML = l.length ? `<div class="nav-t">Mes applications</div>` + l.map(a => `<a href="${esc(appUrl(a.k))}" target="_blank" rel="noopener"><i class="ti ti-${a.k === "parking" ? "parking" : "layout-grid"}"></i>${esc(a.n)}</a>`).join("") : "";
 }
@@ -107,11 +107,13 @@ async function patch(t, p) {
   if (S.local) { persistLocal(); return; }
   try { await S.db.doc("sig/" + t.ref).update({ ...p, updatedAt: n.updatedAt }); } catch (e) { S.t.set(t.ref, t); throw e; }
 }
-const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "accueil", "mur", "rapport", "qr", "catalogue", "reglages"];
+const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "accueil", "parking", "mur", "rapport", "qr", "catalogue", "reglages"];
 function route() {
   let v = location.hash.slice(1).split("?")[0];
   if (!VIEWS.includes(v)) v = "tableau";
+  if (v === "parking" && S.ok && !window.TALOS_MOI?.parking) v = "tableau";
   S.view = v;
+  document.body.classList.toggle("vue-parking", v === "parking");
   $("res").hidden = !S.ok || !compact();
   if (!S.ok) { $("deny").hidden = !S.checked; $("app").hidden = true; $("mur").hidden = true; return; }
   $("deny").hidden = true;
@@ -132,6 +134,11 @@ function render() {
   else if (v === "rapport") renderRapport(); else if (v === "equipe") renderEquipe(); else if (v === "travaux") renderTravaux(); else if (v === "reglages") renderReg(); else if (v === "qr") renderQR(); else if (v === "saisie") drawSummary();
   const o = all().filter(t => t.statut === "nouveau").length; $("cnt").hidden = !o; $("cnt").textContent = o;
   const dn = [...S.dm.values()].filter(x => x.statut === "nouvelle").length; $("cnt-dm").hidden = !dn; $("cnt-dm").textContent = dn;
+  if (window.TALOS_MOI?.parking && $("nav-parking").hidden) {
+    $("nav-parking").hidden = false;
+    window.TALOS_PARKING = n => { $("cnt-pk").hidden = !n; $("cnt-pk").textContent = n; };
+    $("v-parking").innerHTML = '<iframe src="parking.html" title="Parking de l\'Hôtel de Ville" allow="clipboard-write"></iframe>';
+  }
   $("nav-liens").hidden = window.TALOS_MOI?.role !== "admin";
   $("g-me-l").textContent = S.acct ? "Connecté : " + S.acct + " · Gestion" : LS.get("hdv-sig-nom", "") ? "Connecté : " + LS.get("hdv-sig-nom", "") + " · Gestion" : "Connecté · Gestion";
   renderSync();

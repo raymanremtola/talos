@@ -492,6 +492,7 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
 .agdlg-f .sp{flex:1}
 .agr .tag.tk{background:#312e81;color:#c7d2fe}
 @media (max-width:720px){.tbl td.act .btn span{display:none}.x-top .small{flex-basis:100%}.sp-q{max-width:none;flex-basis:100%;margin:8px 0 0}}
+#nav-parking[hidden]{display:none!important}.vue-parking .content{padding:0;max-width:none}.vue-parking .gsearch,.vue-parking #top-new{display:none}#v-parking iframe{display:block;width:100%;height:calc(100dvh - 76px);border:0}@media(max-width:960px){#v-parking iframe{height:calc(100dvh - 130px)}}
 </style>
 </head>
 <body>
@@ -520,6 +521,7 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
     <a href="#agenda"><i class="ti ti-calendar-user"></i>Agenda et salles</a>
     <a href="#valider"><i class="ti ti-inbox"></i>Demandes à valider<span class="cnt" id="cnt-dm" hidden></span></a>
     <a href="#accueil"><i class="ti ti-building-community"></i>Accueil<span class="cnt" id="cnt-com" hidden title="Commentaires non lus"></span></a>
+    <a href="#parking" id="nav-parking" hidden><i class="ti ti-parking"></i>Parking<span class="cnt" id="cnt-pk" hidden title="Alertes prioritaires"></span></a>
     <a href="#mur"><i class="ti ti-device-tv"></i>Écran d'affichage</a>
     <a href="#rapport"><i class="ti ti-report-analytics"></i>Rapport</a>
     <div class="nav-t">Paramètres</div>
@@ -697,6 +699,7 @@ td.act{text-align:end;white-space:nowrap}td.act .btn+.btn{margin-inline-start:6p
           <div style="overflow-x:auto"><table class="tbl inv"><thead><tr><th>Matériel</th><th>Catégorie</th><th>En ce moment</th><th></th></tr></thead><tbody id="mt-list"></tbody></table></div></div>
       </section>
 
+      <section id="v-parking" class="view" hidden></section>
       <section id="v-accueil" class="view">
         <div class="card" style="margin-bottom:16px"><div class="card-h"><i class="ti ti-building-community" style="color:var(--brand)"></i><h2>Salles, mariages et cérémonies</h2><a class="btn sm" id="acc-open" target="_blank" rel="noopener" hidden style="margin-left:auto"><i class="ti ti-external-link"></i>Ouvrir l'écran de l'accueil</a></div>
           <div class="card-b"><p class="small mut" style="margin:0">Ce que vous saisissez ici s'affiche aussitôt sur l'écran des agents d'accueil. Ils n'y voient que les réservations de salles, les mariages et les évènements : ni les signalements, ni les prêts, ni l'agenda complet.</p></div></div>

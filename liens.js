@@ -7,7 +7,7 @@ const quand = t => t ? new Date(t).toLocaleString("fr-FR", { day: "2-digit", mon
 let L = [];
 async function dessine() {
   const r = await TALOS.appel("liens"); L = r.liens;
-  $("tb").innerHTML = L.map(l => `<tr><td><b>${esc(l.nom)}</b>${l.id === r.moi ? " (votre lien)" : ""}</td><td>${esc(ROLES[l.role])}</td><td>${esc(quand(l.vu))}</td><td><div class="btns"><button type="button" data-a="lien-remplacer" data-id="${l.id}">Remplacer</button>${l.id === r.moi ? "" : `<button type="button" class="dan" data-a="lien-retirer" data-id="${l.id}">Retirer</button>`}</div></td></tr>`).join("");
+  $("tb").innerHTML = L.map(l => `<tr><td><b>${esc(l.nom)}</b>${l.id === r.moi ? " (votre lien)" : ""}</td><td>${esc(ROLES[l.role])}${l.parking ? " · Parking" : ""}</td><td>${esc(quand(l.vu))}</td><td><div class="btns"><button type="button" data-a="lien-remplacer" data-id="${l.id}">Remplacer</button>${l.id === r.moi ? "" : `<button type="button" class="dan" data-a="lien-retirer" data-id="${l.id}">Retirer</button>`}</div></td></tr>`).join("");
   $("jr").innerHTML = r.journal.map(j => `<tr><td>${esc(quand(j.t))}</td><td>${esc(j.qui)}</td><td>${esc(j.action)}</td><td>${esc(j.cible)}</td></tr>`).join("");
   $("sv").textContent = r.sauvegardes.length ? `Une copie des données est gardée chaque jour pendant 30 jours. Dernière copie : ${new Date(r.sauvegardes[0]).toLocaleDateString("fr-FR")}.` : "";
 }

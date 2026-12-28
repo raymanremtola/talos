@@ -49,10 +49,13 @@ const abonne = x => { abos.add(x); if (pret) queueMicrotask(() => abos.has(x) &&
 const db = {
   doc(p) { const [c, i] = p.split("/"); return { set: o => ecrit("mettre", { c, i, o }), update: o => ecrit("completer", { c, i, o }), delete: () => ecrit("retirer", { c, i }),
     onSnapshot(f) { let av; return abonne({ col: c, id: i, go() { const d = cols[c]?.get(i), j = JSON.stringify(d ?? null); if (j === av) return; av = j; f(dsnap(i, d)); } }); } }; },
-  collection(col) { return { onSnapshot(f) { let av = null; return abonne({ col, go() {
+  collection(col, tri) {
+    const neuf = () => { const i = "p" + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 12); return { id: i, ...db.doc(col + "/" + i) }; };
+    const ordre = l => { if (!tri) return l; const { champ, sens = 1, max = Infinity } = tri; if (champ) l.sort((a, b) => sens * String(a[1][champ] ?? "").localeCompare(String(b[1][champ] ?? ""))); return l.slice(0, max); };
+    return { doc: neuf, add: async o => { const d = neuf(); await d.set(o); return d; }, orderBy: (champ, s) => db.collection(col, { ...tri, champ, sens: s === "desc" ? -1 : 1 }), limit: max => db.collection(col, { ...tri, max }), onSnapshot(f) { let av = null; return abonne({ col, go() {
     const c = cols[col] || new Map(), ch = [], n = new Map(); for (const [id, d] of c) { const j = JSON.stringify(d); n.set(id, j); if (av?.get(id) !== j) ch.push({ type: av?.has(id) ? "modified" : "added", doc: dsnap(id, d) }); }
     if (av) for (const id of av.keys()) if (!n.has(id)) ch.push({ type: "removed", doc: dsnap(id, null) });
-    if (av && !ch.length) return; av = n; f({ docs: [...c].map(([id, d]) => dsnap(id, d)), docChanges: () => ch, metadata: { fromCache: false } }); } }); } }; },
+    if (av && !ch.length) return; av = n; f({ docs: ordre([...c]).map(([id, d]) => dsnap(id, d)), docChanges: () => ch, metadata: { fromCache: false } }); } }); } }; },
 };
 const b64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(new Error("photo illisible")); r.readAsDataURL(f); });
 const S = {
