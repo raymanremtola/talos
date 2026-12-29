@@ -89,6 +89,24 @@ button,input,select,textarea{font:inherit}
 
 @media(max-width:900px),(max-aspect-ratio:1/1){.pl{position:fixed;left:0;z-index:9}.pl header{padding:1.2em 1.35em .7em}.pl nav{padding:0 1.35em .9em}.pll{padding:0 1.35em 2em}}
 @media(max-width:600px){.pl header h2{font-size:1.5em}.pl .jr{min-width:0;flex:1;font-size:1.05em}.ps{grid-template-columns:minmax(0,1fr) auto}.ps .c{grid-column:1/-1;grid-row:2}.ps .n small{font-size:.95em}.pll{padding:0 .8em 2em}.pr{grid-template-columns:auto 1fr;gap:.35em .8em}.pr>span:last-child{grid-column:1/-1;font-size:1.1em}.pr .nat{justify-self:start;font-size:.95em}.maint{margin:0}.sal button span{text-align:right}}
+
+/* Registre des entreprises */
+.sal .ong#rg-o span{margin-left:auto;display:flex;gap:.5em;max-width:none;font-weight:400}.sal .ong#rg-o span::before{display:none}.sal .ong#rg-o .ti:last-child{margin-left:0}.ong em{font-style:normal;white-space:nowrap;color:#dbe9f6}.ong em.al{color:#fff;background:#c4121f;border-radius:1em;padding:0 .6em;font-weight:700}.ong[aria-expanded=true] em:not(.al){color:var(--gris)}
+.rg .gros{font:inherit;font-size:1.2em;font-weight:700;border:0;border-radius:.5em;background:var(--ville);color:#fff;min-height:2.8em;padding:.5em 1.3em;margin-bottom:1.1em;cursor:pointer;display:inline-flex;gap:.5em;align-items:center}.rg .gros:hover{background:#0b5c98}.rg .gros:disabled{opacity:.6}
+#rg-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em 1.4em;background:#f1f5f9;border-radius:.7em;padding:1.4em 1.5em;margin-bottom:1.6em}
+#rg-f>label{display:grid;gap:.3em;font-weight:700;align-content:start;font-size:1.05em}#rg-f input:not([type=radio]){font:inherit;font-weight:400;font-size:max(16px,1.1em);width:100%;min-height:2.6em;padding:.4em .7em;border:1px solid #8796a7;border-radius:.4em;background:#fff;color:var(--encre)}#rg-f .c input{max-width:9em}#rg-f ::placeholder{color:#66768a}
+#rg-f fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4em;align-content:start;font-size:1.05em}#rg-f legend{font-weight:700;padding:0;margin-bottom:.3em}#rg-f fieldset label{position:relative}#rg-f fieldset input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}#rg-f fieldset span{display:flex;align-items:center;min-height:2.75em;padding:0 1.3em;border-radius:.4em;background:#fff;border:1px solid #8796a7}#rg-f fieldset input:checked+span{background:var(--encre);border-color:var(--encre);color:#fff;font-weight:700}#rg-f fieldset input:focus-visible+span{outline:3px solid #58a6de;outline-offset:2px}
+.rt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5em;align-items:center}.rt b{width:100%;font-size:1.05em}.rt button{font:inherit;font-size:max(14px,1em);text-align:left;border:0;border-radius:.4em;background:#fbe6d6;color:#7d3503;font-weight:700;padding:.5em .9em;min-height:2.6em;cursor:pointer}.rt button:hover{background:#f6d5bb}
+.fa{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.8em;align-items:center}.fa .gros{margin:0}.fa button:not(.gros){font:inherit;font-size:1.1em;border:0;background:none;color:var(--gris);min-height:2.8em;padding:.4em 1em;cursor:pointer}.er{grid-column:1/-1;margin:0;color:#b4111d;font-weight:700;font-size:1.1em}.er:empty{display:none}
+.rg .j>h2{position:static}.rg .rdr>h2{background:#fbe3e5;color:#8f0d18}
+.rl{display:grid;grid-template-columns:8.2em minmax(0,1fr) auto auto;gap:.4em 1.3em;align-items:center;padding:.95em 0 .95em 1.05em}.rl+.rl{border-top:1px solid #e3e9ef}
+.rl .q b{display:block;font-size:1.35em;line-height:1.2;font-variant-numeric:tabular-nums}.rl .q small{font-size:1em;color:var(--gris)}.rl .q small.al{color:#b4111d;font-weight:700}.rl h3{margin:0;font-size:1.4em;line-height:1.25;overflow-wrap:anywhere}.rl p{margin:.1em 0 0;font-size:1.1em;color:#43556a;overflow-wrap:anywhere}
+.ob{font-size:1.08em;font-weight:700;display:grid;grid-template-columns:auto auto;gap:0 .4em;align-items:center;color:var(--gris)}.ob.du{color:#a03e00}.ob small{grid-column:2;font-weight:400;font-size:.92em}
+.rl .a{display:flex;gap:.4em;align-items:center;justify-content:flex-end;flex-wrap:wrap}.rl .a button{font:inherit;font-size:max(14px,1.02em);border:0;border-radius:.45em;background:#edf2f7;color:var(--encre);min-height:2.7em;padding:.4em 1em;cursor:pointer}.rl .a button:hover{background:#dbe7f2}.rl .a .pri{background:var(--encre);color:#fff;font-weight:700}.rl .a .pri:hover{background:#0b5c98}.rl .a .co{background:none;color:var(--gris);padding:.4em .7em}.rl .co span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rl.fini h3{font-size:1.2em;font-weight:400}.rl.fini .q b{font-size:1.15em;font-weight:400}
+#rg-m{position:absolute;left:50%;bottom:1.4em;transform:translateX(-50%);display:flex;gap:1em;align-items:center;background:var(--encre);color:#fff;border-radius:.6em;padding:.7em 1.3em;font-size:1.15em;max-width:92%;width:max-content;box-shadow:0 .4em 1.6em #0a274555}#rg-m.ko{background:#a50f1b}#rg-m button{font:inherit;font-weight:700;color:#fff;background:#ffffff26;border:0;border-radius:.4em;padding:.4em .9em;min-height:2.4em;cursor:pointer}
+@media(max-width:1750px){.rl{grid-template-columns:7.2em minmax(0,1fr) auto}.rl .a{grid-column:2/-1;justify-content:flex-start}}
+@media(max-width:600px){#rg-f{grid-template-columns:minmax(0,1fr);padding:1.1em 1em}.rl{grid-template-columns:minmax(0,1fr) auto;padding-left:.4em}.rl .q{grid-column:1/-1;display:flex;gap:.6em;align-items:baseline}.rl .a{grid-column:1/-1}.sal .ong#rg-o span{font-size:.92em;gap:.35em}}
 /* Gestion */
 .gs{min-height:100vh;background:light-dark(#f4f6f9,#0b1220);color:light-dark(#0f1b2d,#e7edf5);color-scheme:light dark;padding:20px}
 .gs .card{background:light-dark(#fff,#121b2b);border:1px solid light-dark(#e3e8ef,#24324a);border-radius:14px;padding:16px;margin-bottom:16px}
@@ -125,7 +143,7 @@ button,input,select,textarea{font:inherit}
     <div class="lgs"><img class="vl" src="logo.png" alt="Ville de Clichy-la-Garenne"><img class="tl" src="talos-logo-blanc.svg" alt="Talos"></div>
     <div class="clk"><b id="clk">--:--</b><span id="dte"></span></div>
     <div class="une" id="une" aria-live="polite"></div>
-    <div class="sal"><button type="button" class="ong" id="pl-o" aria-expanded="false" aria-controls="pl"><i class="ti ti-door"></i>Planning des salles<i class="ti ti-chevron-right"></i></button><div id="rooms"></div></div>
+    <div class="sal"><button type="button" class="ong" id="pl-o" aria-expanded="false" aria-controls="pl"><i class="ti ti-door"></i>Planning des salles<i class="ti ti-chevron-right"></i></button><div id="rooms"></div><button type="button" class="ong" id="rg-o" aria-expanded="false" aria-controls="rg"><i class="ti ti-clipboard-list"></i>Registre des entreprises<span id="rg-n"></span><i class="ti ti-chevron-right"></i></button></div>
     <p class="etat"><span class="dot" id="dot"></span><span id="sync">Connexion…</span><span id="who"></span></p>
   </aside>
   <main class="prg">
@@ -135,6 +153,28 @@ button,input,select,textarea{font:inherit}
     <button type="button" class="plus" id="plus" hidden>Voir la suite <i class="ti ti-chevron-down"></i></button>
   </main>
   <section class="pl" id="pl" aria-label="Planning des salles" hidden></section>
+  <section class="pl rg" id="rg" aria-label="Registre des entreprises" hidden>
+    <header><h2>Registre des entreprises</h2><button type="button" id="rg-x"><i class="ti ti-x"></i> Fermer</button></header>
+    <div class="pll" tabindex="0">
+      <button type="button" class="gros" id="rg-new"><i class="ti ti-plus"></i> Noter une arrivée</button>
+      <form id="rg-f" autocomplete="off" hidden>
+        <div class="rt" id="rg-t" hidden></div>
+        <label>Entreprise<input name="ent" maxlength="120" required></label>
+        <label>Nom de la personne<input name="nom" maxlength="120" required></label>
+        <label>Motif<input name="motif" maxlength="200" placeholder="Ex. : contrôle de l'ascenseur"></label>
+        <label>Lieu<input name="lieu" maxlength="120" placeholder="Ex. : 2e étage"></label>
+        <fieldset><legend>Remis à l'arrivée</legend><label><input type="radio" name="objet" value="" checked><span>Rien</span></label><label><input type="radio" name="objet" value="badge"><span>Badge</span></label><label><input type="radio" name="objet" value="cle"><span>Clé</span></label></fieldset>
+        <label id="rg-num" hidden><span>Numéro du badge</span><input name="num" maxlength="60"></label>
+        <label class="c">Heure d'arrivée<input name="h" type="time" required></label>
+        <label class="c" id="rg-hd" hidden>Heure de départ<input name="hd" type="time"></label>
+        <label id="rg-p">Votre prénom<input name="prenom" maxlength="40"></label>
+        <p class="er" id="rg-e" role="alert"></p>
+        <div class="fa"><button type="submit" class="gros" id="rg-ok">Enregistrer l'arrivée</button><button type="button" id="rg-c">Annuler</button></div>
+      </form>
+      <div id="rg-l"></div>
+    </div>
+    <div id="rg-m" role="status" hidden></div>
+  </section>
 </section>
 
 <section class="sy hide" id="sy" aria-live="polite"><span class="dot" id="sy-dot"></span><span id="sy-t">Connexion à l'écran de l'accueil…</span></section>

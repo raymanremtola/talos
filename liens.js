@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ROLES = { accueil: "Accueil : consulter et commenter", gestion: "Gestion : tout modifier", admin: "Administration" };
+const ROLES = { accueil: "Accueil : consulter, commenter et tenir le registre", gestion: "Gestion : tout modifier", admin: "Administration" };
 const quand = t => t ? new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Jamais";
 let L = [];
 async function dessine() {

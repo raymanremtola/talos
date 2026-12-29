@@ -87,11 +87,11 @@ function dessineSalles() {
   const y = el.querySelector(".pll")?.scrollTop || 0, f = el.contains(document.activeElement); if (el.dataset.h === h) return;
   pose(el, h); if (P.vue === P.salle + P.jour) el.querySelector(".pll").scrollTop = y; P.vue = P.salle + P.jour; if (f) el.querySelector("nav button:not([disabled])")?.focus();
 }
-function ouvreSalles(salle, fixe) { S.pl = { jour: iso(new Date()), salle: salle || "", fixe: fixe || S.pl?.fixe }; $("pl").hidden = false; $("pl-o").setAttribute("aria-expanded", "true"); dessineSalles(); }
+function ouvreSalles(salle, fixe) { fermeReg(); S.pl = { jour: iso(new Date()), salle: salle || "", fixe: fixe || S.pl?.fixe }; $("pl").hidden = false; $("pl-o").setAttribute("aria-expanded", "true"); dessineSalles(); }
 function fermeSalles() { if (!S.pl) return; S.pl = null; $("pl").hidden = true; $("pl-o").setAttribute("aria-expanded", "false"); }
 {
   let mi = 0; const zone = [$("pl"), $("pl-o").parentElement];
-  zone[1].addEventListener("pointerover", ev => { const b = ev.target.closest("button"); clearTimeout(mi); if (ev.pointerType !== "mouse" || !b || S.pl?.fixe) return; mi = setTimeout(() => ouvreSalles(b.dataset.salle), 280); });
+  zone[1].addEventListener("pointerover", ev => { const b = ev.target.closest("button"); clearTimeout(mi); if (ev.pointerType !== "mouse" || !b || b.id === "rg-o" || S.rg || S.pl?.fixe) return; mi = setTimeout(() => ouvreSalles(b.dataset.salle), 280); });
   zone[0].addEventListener("pointerenter", () => clearTimeout(mi));
   for (const z of zone) z.addEventListener("pointerleave", ev => { clearTimeout(mi); if (ev.pointerType === "mouse" && !S.pl?.fixe) mi = setTimeout(fermeSalles, 650); });
   document.addEventListener("click", ev => {
@@ -103,6 +103,64 @@ function fermeSalles() { if (!S.pl) return; S.pl = null; $("pl").hidden = true; 
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && S.pl && !$("com").open) { fermeSalles(); $("pl-o").focus(); } });
 }
+S.reg = new Map(); S.rg = false; const RG = { i: "", corr: null, m: 0 };
+(async () => { const db = await window.claude.use("db"); db.collection("reg").onSnapshot(s => { S.reg = new Map(s.docs.map(d => [d.id, { ...d.data(), id: d.id }])); regBouton(); if (S.rg) dessineReg(); }); })();
+const jourMs = t => iso(new Date(t)), heureMs = t => { const d = new Date(t); return hF(`${pad(d.getHours())}:${pad(d.getMinutes())}`); }, hhmm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const OBJ = { badge: "Badge", cle: "Clé" }, objetDe = x => `${OBJ[x.objet]}${x.num ? " " + x.num : ""}`, du = x => x.objet && !x.rendu;
+const quandReg = t => { const j = jourMs(t), td = iso(new Date()); return j === td ? heureMs(t) : `${j === plusJ(td, -1) ? "hier" : "le " + dI(j).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} à ${heureMs(t)}`; };
+function regBouton() {
+  const L = [...S.reg.values()], n = L.filter(x => !x.dep).length, r = L.filter(x => x.dep && du(x)).length;
+  pose($("rg-n"), [n ? `<em>${n} sur place</em>` : "", r ? `<em class="al">${r} à rendre</em>` : ""].join(""));
+}
+function regLigne(x) {
+  const parti = !!x.dep, b = (q, t, c = "") => `<button type="button" class="${c}" data-rg="${q}" data-id="${esc(x.id)}">${t}</button>`;
+  const act = !parti ? (du(x) ? b("depart+", `Départ, ${x.objet === "cle" ? "clé rendue" : "badge rendu"}`, "pri") + b("depart", `Départ sans ${x.objet === "cle" ? "la clé" : "le badge"}`) : b("depart", "Noter le départ", "pri")) : du(x) ? b("rendu", x.objet === "cle" ? "Clé rendue" : "Badge rendu", "pri") : "";
+  const vieux = !parti && jourMs(x.a) < iso(new Date());
+  return `<article class="rl${parti && !du(x) ? " fini" : ""}"><div class="q"><b>${esc(parti ? `${quandReg(x.a)}` : maj1(quandReg(x.a)))}</b><small${vieux ? ' class="al"' : ""}>${parti ? `parti ${esc(quandReg(x.dep))}` : vieux ? "départ non noté" : "arrivée"}</small></div><div class="x"><h3>${esc(x.ent)}</h3><p>${esc(x.nom)}</p>${x.motif || x.lieu ? `<p>${esc([x.motif, x.lieu].filter(Boolean).join(" · "))}</p>` : ""}</div>${x.objet ? `<span class="ob${du(x) ? " du" : ""}"><i class="ti ti-${x.objet === "cle" ? "key" : "id-badge-2"}"></i>${esc(objetDe(x))}${x.rendu ? "<small>rendu" + (x.objet === "cle" ? "e" : "") + ` ${esc(quandReg(x.rendu))}</small>` : ""}</span>` : "<span></span>"}<div class="a">${act}${b("corriger", '<i class="ti ti-pencil"></i><span>Corriger</span>', "co")}</div></article>`;
+}
+function dessineReg() {
+  const td = iso(new Date()), L = [...S.reg.values()], ici = L.filter(x => !x.dep).sort((a, b) => b.a - a.a), rendre = L.filter(x => x.dep && du(x)).sort((a, b) => a.dep - b.dep), finis = L.filter(x => x.dep && !du(x) && [x.a, x.dep, x.rendu].some(t => t && jourMs(t) === td)).sort((a, b) => b.dep - a.dep);
+  const bloc = (t, l, c = "", vide = "") => l.length || vide ? `<section class="j ${c}"><h2><b>${t}</b>${l.length ? ` ${l.length}` : ""}</h2>${l.map(regLigne).join("") || `<p class="vd">${vide}</p>`}</section>` : "";
+  pose($("rg-l"), bloc("Sur place", ici, "auj", "Aucune entreprise sur place") + bloc("Badges et clés à rendre", rendre, "rdr") + bloc("Partis aujourd'hui", finis));
+}
+function regForm(x) {
+  const f = $("rg-f"), td = iso(new Date()); RG.corr = x || null; RG.i = x ? x.id : "r" + crypto.randomUUID().replace(/-/g, ""); f.reset(); f.hidden = false; $("rg-new").hidden = true; $("rg-e").textContent = "";
+  const T = x ? [] : [...S.tra.values()].filter(e => jourDe(e, td)); $("rg-t").hidden = !T.length;
+  $("rg-t").innerHTML = T.length ? "<b>Travaux prévus aujourd'hui</b>" + T.map(e => `<button type="button" data-rt="${esc(e.id)}">${esc([e.qui, e.t].filter(Boolean).join(" · "))}</button>`).join("") : "";
+  for (const k of ["ent", "nom", "motif", "lieu", "num"]) f.elements[k].value = x?.[k] || ""; f.elements.objet.value = x?.objet || "";
+  f.elements.h.value = hhmm(x ? x.a : Date.now()); f.elements.h.dataset.v = f.elements.h.value; f.elements.hd.value = x?.dep ? hhmm(x.dep) : ""; $("rg-hd").hidden = !x?.dep; f.elements.prenom.value = localStorage.getItem("talos-prenom") || ""; $("rg-p").hidden = S.canEdit;
+  $("rg-ok").textContent = x ? "Enregistrer la correction" : "Enregistrer l'arrivée"; regObjet(); f.scrollIntoView({ block: "nearest" }); f.elements.ent.focus();
+}
+function regObjet() { const o = $("rg-f").elements.objet.value; $("rg-num").hidden = !o; $("rg-num").querySelector("span").textContent = o === "cle" ? "Quelle clé ?" : "Numéro du badge"; }
+function regFermeForm() { $("rg-f").hidden = true; $("rg-f").reset(); $("rg-new").hidden = false; RG.corr = null; }
+const regSaisie = () => !$("rg-f").hidden && ["ent", "nom", "motif", "lieu"].some(k => $("rg-f").elements[k].value.trim());
+function ouvreReg() { fermeSalles(); S.rg = true; $("rg").hidden = false; $("rg-o").setAttribute("aria-expanded", "true"); dessineReg(); }
+function fermeReg() { if (!S.rg) return; S.rg = false; regFermeForm(); $("rg-m").hidden = true; $("rg").hidden = true; $("rg-o").setAttribute("aria-expanded", "false"); }
+function regDit(t, defaire, ko) { clearTimeout(RG.m); const m = $("rg-m"); m.hidden = false; m.className = ko ? "ko" : ""; m.innerHTML = `<span>${esc(t)}</span>${defaire ? '<button type="button" id="rg-u">Annuler</button>' : ""}`; RG.u = defaire; RG.m = setTimeout(() => { m.hidden = true; }, ko ? 12000 : 9000); }
+const regEnvoi = (quoi, i, x = {}) => TALOS.ecrit("registre", { quoi, i, prenom: S.canEdit ? "" : localStorage.getItem("talos-prenom") || "", ...x });
+$("rg-f").addEventListener("change", ev => { if (ev.target.name === "objet") { regObjet(); if (ev.target.value) $("rg-f").elements.num.focus(); } });
+$("rg-f").addEventListener("submit", async ev => {
+  ev.preventDefault(); const f = ev.target, v = k => f.elements[k].value.trim(), c = RG.corr; if (!v("ent") || !v("nom")) { $("rg-e").textContent = "Indiquez l'entreprise et le nom de la personne."; return; }
+  if (!S.canEdit) localStorage.setItem("talos-prenom", v("prenom")); const o = Object.fromEntries(["ent", "nom", "motif", "lieu", "objet", "num"].map(k => [k, v(k)]));
+  if (v("h") && v("h") !== f.elements.h.dataset.v) o.h = v("h"); if (c?.dep && v("hd") && v("hd") !== hhmm(c.dep)) o.hd = v("hd");
+  $("rg-ok").disabled = true;
+  try { await regEnvoi(c ? "corriger" : "arrivee", RG.i, o); regFermeForm(); regDit(c ? "Correction enregistrée." : `Arrivée enregistrée : ${o.ent}.`); $("rg-new").focus(); } catch (e) { $("rg-e").textContent = "Non enregistré : " + e.message; }
+  $("rg-ok").disabled = false;
+});
+$("rg-o").addEventListener("click", () => S.rg ? fermeReg() : ouvreReg());
+$("rg").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.id === "rg-x") { fermeReg(); $("rg-o").focus(); } else if (b.id === "rg-new") regForm(); else if (b.id === "rg-c") { regFermeForm(); $("rg-new").focus(); }
+  else if (b.dataset.rt) { const e = S.tra.get(b.dataset.rt), f = $("rg-f").elements; if (!e) return; f.ent.value = e.qui || ""; f.motif.value = e.t; f.lieu.value = [e.s, e.niv].filter(Boolean).join(", ").slice(0, 120); (e.qui ? f.nom : f.ent).focus(); }
+  else if (b.id === "rg-u" && RG.u) { const [i, x] = RG.u; b.disabled = true; try { await regEnvoi("annuler", i, x); regDit("Annulé."); } catch (e) { regDit("Impossible d'annuler : " + e.message, null, true); } }
+  else if (b.dataset.rg) {
+    const x = S.reg.get(b.dataset.id), q = b.dataset.rg; if (!x) return; if (q === "corriger") return regForm(x);
+    b.disabled = true;
+    try { await regEnvoi(q === "rendu" ? "rendu" : "depart", x.id, q === "depart+" ? { rendu: true } : {}); regDit(q === "rendu" ? `${objetDe(x)} : retour noté.` : `Départ noté : ${x.ent}.`, [x.id, { dep: q !== "rendu", rendu: q !== "depart" }]); } catch (e) { regDit("Non enregistré : " + e.message, null, true); b.disabled = false; }
+  }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && S.rg && !$("com").open) { if (!$("rg-f").hidden) { regFermeForm(); $("rg-new").focus(); } else { fermeReg(); $("rg-o").focus(); } } });
+regBouton();
 
 function renderScreen() {
   const n = new Date(), td = iso(n), dem = plusJ(td, 1), m = n.getHours() * 60 + n.getMinutes(), A = all().sort(sortE), W = [...S.tra.values()].sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
@@ -115,6 +173,7 @@ function renderScreen() {
   const O = occupations(), salles = SALLES.filter(x => O.some(e => e.salles.includes(x) && jourDe(e, td)));
   pose($("rooms"), salles.length ? salles.map(x => { const [o, t] = etatSalle(O, x, td, m); return `<button type="button" data-salle="${esc(x)}" class="${o ? "occ" : ""}"><b>${esc(x)}</b><span>${esc(t)}</span></button>`; }).join("") : S.ok ? "<p>Aucune salle réservée aujourd'hui</p>" : "");
   if (S.pl) dessineSalles();
+  if (S.rg) dessineReg();
   const lundi = plusJ(td, -((n.getDay() + 6) % 7)), sems = [1, 2, 3, 4].map(i => plusJ(lundi, 7 * i)); if (!sems.includes(S.sem)) S.sem = "";
   const court = s => dI(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er ");
   pose($("sem"), [["", "Prochains jours"], ...sems.map((s, i) => [s, i ? `Sem. du ${court(s)}` : "Semaine prochaine"])].map(([v, l]) => `<button type="button" data-sem="${v}" aria-pressed="${S.sem === v}">${l}</button>`).join(""));
@@ -139,7 +198,7 @@ function renderScreen() {
 function suite() { const el = $("lst"); $("plus").hidden = el.scrollHeight - el.clientHeight - el.scrollTop < 12; }
 {
   const el = $("lst"); let retour = 0;
-  const geste = () => { clearTimeout(retour); retour = setTimeout(() => { if ($("com").open) return geste(); S.sem = ""; fermeSalles(); render(); el.scrollTo({ top: 0 }); }, 120000); };
+  const geste = () => { clearTimeout(retour); retour = setTimeout(() => { if ($("com").open || regSaisie()) return geste(); S.sem = ""; fermeSalles(); fermeReg(); render(); el.scrollTo({ top: 0 }); }, 120000); };
   for (const x of ["pointerdown", "wheel", "touchstart", "keydown"]) document.addEventListener(x, geste, { passive: true });
   el.addEventListener("scroll", suite, { passive: true }); addEventListener("resize", suite);
   el.addEventListener("toggle", ev => { S.finOuvert = ev.target.open; suite(); }, true);
@@ -222,7 +281,7 @@ const veutGestion = false; setTimeout(() => S.canKnown || setMode("ecran"));
   const user = await window.claude?.use?.("user");
   try { S.canEdit = !!(await user?.canEdit()); } catch {}
   try { const p = await user?.me(); S.name = (p && typeof p.name === "string" && p.name.trim()) || ""; } catch {}
-  const role = S.canEdit ? "Gestion" : "Lecture et commentaires";
+  const role = S.canEdit ? "Gestion" : "Commentaires et registre";
   $("who").textContent = window.TALOS_MOI ? (S.name ? `Connecté : ${S.name} · ${role}` : `Connecté · ${role}`) : "";
   $("who-g").textContent = S.canEdit ? (S.name ? `Connecté : ${S.name} · Gestion` : "Gestion") : "Lecture seule : vous ne pouvez pas modifier les réservations";
   $("go-g").classList.toggle("hide", !S.canEdit); S.canKnown = true; if (veutGestion) setMode("gestion"); render();

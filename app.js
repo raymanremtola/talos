@@ -24,7 +24,7 @@ const ICO = { elec: "bolt", plomb: "droplet", cvc: "temperature", serr: "key", b
 const SOURCES = [["tel", "Appel téléphonique", "phone"], ["accueil", "Passage à l'accueil", "user"], ["mail", "Courriel", "mail"], ["constat", "Constat de l'équipe", "eye"], ["qr", "QR code", "qrcode"], ["autre", "Autre", "dots"]];
 const SRC = Object.fromEntries(SOURCES.map(s => [s[0], s]));
 const FLOORS = ["2e étage", "1er étage", "Rez-de-chaussée", "Sous-sol"];
-const TITLES = { tableau: "Aujourd'hui", agenda: "Agenda", valider: "Demandes à valider", demandes: "Signalements", equipe: "Signalements", saisie: "Nouveau signalement", travaux: "Travaux", materiel: "Prêts de matériel", parking: "Parking", mur: "Écran d'affichage", rapport: "Rapport et chiffres", qr: "QR codes", catalogue: "Catalogue", reglages: "Réglages" };
+const TITLES = { tableau: "Aujourd'hui", agenda: "Agenda", valider: "Demandes à valider", demandes: "Signalements", equipe: "Signalements", saisie: "Nouveau signalement", travaux: "Travaux", registre: "Travaux", materiel: "Prêts de matériel", parking: "Parking", mur: "Écran d'affichage", rapport: "Rapport et chiffres", qr: "QR codes", catalogue: "Catalogue", reglages: "Réglages" };
 const S = { t: new Map(), cfg: { equipe: [], services: SERVICES.slice(), sla: { 1: 2, 2: 24, 3: 120, 4: 360 } },
   db: null, apps: [], ok: false, checked: false, local: false, assets: null, dl: null, mcp: null, loaded: false, view: "", tab: "ouverts",
   sync: { state: "idle", at: 0, msg: "", n: 0 } };
@@ -108,7 +108,7 @@ async function patch(t, p) {
   if (S.local) { persistLocal(); return; }
   try { await S.db.doc("sig/" + t.ref).update({ ...p, updatedAt: n.updatedAt }); } catch (e) { S.t.set(t.ref, t); throw e; }
 }
-const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "parking", "mur", "rapport", "qr", "catalogue", "reglages"];
+const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "parking", "registre", "mur", "rapport", "qr", "catalogue", "reglages"];
 function route() {
   let v = location.hash.slice(1).split("?")[0];
   if (!VIEWS.includes(v)) v = "tableau";
@@ -130,7 +130,7 @@ function render() {
   if (!S.ok) return;
   relay(); if (compact()) return;
   const v = S.view;
-  if (v === "tableau") { renderDash(); renderJour(); } else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider();
+  if (v === "tableau") { renderDash(); renderJour(); } else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider(); else if (v === "registre") renderRegistre();
   else if (v === "rapport") { renderRapport(); renderDash(); } else if (v === "equipe") renderEquipe(); else if (v === "travaux") renderTravaux(); else if (v === "reglages") renderReg(); else if (v === "qr") renderQR(); else if (v === "saisie") drawSummary();
   const o = sigs().filter(t => t.statut === "nouveau").length; $("cnt").hidden = !o; $("cnt").textContent = o;
   const dn = [...S.dm.values()].filter(x => x.statut === "nouvelle").length; $("cnt-dm").hidden = !dn; $("cnt-dm").textContent = dn;
@@ -872,6 +872,28 @@ function agConflicts(o, ignore) {
   return [...agAll(), ...ext].filter(e => e.id !== ignore && norm(agPlace(e)) === p && agOverlap(o, e));
 }
 S.agMode = S.agMode || "liste"; S.agRef = S.agRef || today(); S.agHide = S.agHide || new Set(); S.accExt = S.accExt || [];
+S.reg = []; S.regCfg = {};
+const regQ = t => { if (!t) return ""; const d = new Date(t), j = isoDay(d); return `${j === today() ? "" : fmtISO(j) + " à "}${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const regObj = x => x.objet ? (x.objet === "cle" ? "Clé" : "Badge") + (x.num ? " " + x.num : "") : "", regDu = x => x.objet && !x.rendu, regOuvert = x => !x.dep || regDu(x);
+const regRetard = () => S.reg.filter(x => regDu(x) && (x.dep || isoDay(new Date(x.a)) < today()));
+function renderRegistre() {
+  const L = S.reg.slice().sort((a, b) => b.a - a.a), o = L.filter(regOuvert), q = norm($("rg-q").value.trim()), h = L.filter(x => !regOuvert(x) && (!q || norm([x.ent, x.nom, x.motif, x.lieu, regObj(x), x.by].join(" ")).includes(q)));
+  const quoi = x => esc([x.motif, x.lieu].filter(Boolean).join(" · ")), sup = x => `<button type="button" class="btn ghost sm" data-rg-sup="${esc(x.id)}" aria-label="Supprimer la ligne ${esc(x.ent)}"><i class="ti ti-trash"></i></button>`;
+  $("rg-cours").innerHTML = `<div class="card"><div class="card-h"><i class="ti ti-building" style="color:var(--brand)"></i><h2>Sur place ou badge à rendre</h2></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Arrivée</th><th>Entreprise</th><th>Motif et lieu</th><th>Badge ou clé</th><th></th></tr></thead><tbody>${o.map(x => `<tr><td>${esc(regQ(x.a))}<div class="small mut">${x.dep ? "parti " + esc(regQ(x.dep)) : "sur place"}</div></td><td><b>${esc(x.ent)}</b><div class="small mut">${esc(x.nom)}</div></td><td>${quoi(x)}</td><td>${regDu(x) ? `<b${x.dep ? ' style="color:var(--p1)"' : ""}>${esc(regObj(x))}</b><div class="small mut">pas encore rendu</div>` : esc(regObj(x))}</td><td style="white-space:nowrap;text-align:right">${x.dep ? "" : `<button type="button" class="btn sec sm" data-rg-dep="${esc(x.id)}">Noter le départ</button> `}${regDu(x) ? `<button type="button" class="btn sec sm" data-rg-ren="${esc(x.id)}">${x.objet === "cle" ? "Clé rendue" : "Badge rendu"}</button> ` : ""}${sup(x)}</td></tr>`).join("") || '<tr><td colspan="5" class="mut">Aucune entreprise sur place, aucun badge à rendre.</td></tr>'}</tbody></table></div></div>`;
+  $("rg-h").innerHTML = h.slice(0, 300).map(x => `<tr><td>${esc(regQ(x.a))}<div class="small mut">noté par ${esc(x.by)}</div></td><td>${esc(regQ(x.dep))}</td><td><b>${esc(x.ent)}</b><div class="small mut">${esc(x.nom)}</div></td><td>${quoi(x)}</td><td>${esc(regObj(x))}${x.rendu ? `<div class="small mut">rendu ${esc(regQ(x.rendu))}</div>` : ""}</td><td>${sup(x)}</td></tr>`).join("") || `<tr><td colspan="6" class="mut">${q ? "Aucun passage trouvé." : "Aucun passage terminé."}</td></tr>`;
+  $("rg-duree").hidden = window.TALOS_MOI?.role !== "admin"; if (document.activeElement !== $("rg-j")) $("rg-j").value = S.regCfg.jours ? String(S.regCfg.jours) : "";
+}
+const regFait = (quoi, i, x, dit) => TALOS.ecrit("registre", { quoi, i, ...x }).then(() => toast(dit), e => toast("Non enregistré : " + e.message, "alert-triangle"));
+$("v-registre").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.rgDep) regFait("depart", d.rgDep, {}, "Départ noté"); else if (d.rgRen) regFait("rendu", d.rgRen, {}, "Retour noté"); else if (d.rgSup) confirmBtn(b, () => regFait("supprimer", d.rgSup, {}, "Ligne supprimée"));
+  else if (b.id === "rg-dl") {
+    const c = v => { v = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`; }, dt = t => t ? new Date(t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "";
+    offer(`registre-entreprises-${today()}.csv`, "\ufeff" + [["Arrivée", "Départ", "Entreprise", "Personne", "Motif", "Lieu", "Badge ou clé", "Rendu", "Noté par"], ...S.reg.slice().sort((a, b) => b.a - a.a).map(x => [dt(x.a), dt(x.dep), x.ent, x.nom, x.motif, x.lieu, regObj(x), dt(x.rendu), x.by])].map(l => l.map(c).join(";")).join("\r\n"), "Registre");
+  }
+});
+$("rg-q").addEventListener("input", renderRegistre);
+$("rg-j").addEventListener("change", async () => { const j = +$("rg-j").value; try { await S.db.doc("config/registre").set(j ? { jours: j } : {}); $("rg-j-m").textContent = "Enregistré."; } catch (e) { $("rg-j-m").textContent = "Non enregistré : " + e.message; } });
 const hAff = h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ""); return m ? +m[1] + "h" + (m[2] === "00" ? "" : m[2]) : ""; };
 const jourLong = s => dISO(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ");
 const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -945,15 +967,15 @@ function renderJour() {
   const td = today(), L = agTout(), r = agJours(L, td, 3).slice(0, 3);
   $("j-prog").innerHTML = r.map(([s, l]) => agJour(s, l, "Rien de prévu aujourd'hui.")).join("");
   const dm = [...S.dm.values()].filter(x => x.statut === "nouvelle").length, ms = comNonLus().length, nv = sigs().filter(t => t.statut === "nouveau").length, ev = all().filter(t => isEvt(t) && t.statut === "nouveau" && !t.assign).length;
-  const late = [...S.p.values()].filter(p => pretOpen(p) && pretLate(p)).length, tr = agTrx().filter(t => t.df >= td && !t.qui).length, pk = S.pk || 0, s = n => n > 1 ? "s" : "";
-  const l = [[dm, "valider", "inbox", `demande${s(dm)} à valider`], [ms, "agenda", "message", `message${s(ms)} de l'accueil`], [nv, "demandes", "tool", `signalement${s(nv)} à prendre en charge`], [ev, "equipe", "list-check", `tâche${s(ev)} de préparation à attribuer`], [late, "materiel", "package-export", `prêt${s(late)} en retard`], [tr, "travaux", "calendar-event", `travaux sans entreprise indiquée`], [pk, "parking", "parking", `alerte${s(pk)} parking`]].filter(x => x[0]);
+  const late = [...S.p.values()].filter(p => pretOpen(p) && pretLate(p)).length, tr = agTrx().filter(t => t.df >= td && !t.qui).length, pk = S.pk || 0, rr = regRetard().length, s = n => n > 1 ? "s" : "";
+  const l = [[dm, "valider", "inbox", `demande${s(dm)} à valider`], [ms, "agenda", "message", `message${s(ms)} de l'accueil`], [nv, "demandes", "tool", `signalement${s(nv)} à prendre en charge`], [ev, "equipe", "list-check", `tâche${s(ev)} de préparation à attribuer`], [late, "materiel", "package-export", `prêt${s(late)} en retard`], [tr, "travaux", "calendar-event", `travaux sans entreprise indiquée`], [rr, "registre", "id-badge-2", `badge${s(rr)} ou clé${s(rr)} non rendu${s(rr)}`], [pk, "parking", "parking", `alerte${s(pk)} parking`]].filter(x => x[0]);
   $("j-faire").innerHTML = l.map(([n, h, i, t]) => `<a href="#${h}"><b>${n}</b><span>${t}</span><i class="ti ti-chevron-right"></i></a>`).join("") || '<p class="rien">Rien en attente.</p>';
 }
 const AJ = { tableau: ["Ajouter", () => $("aj-dlg").showModal()], agenda: ["Ajouter à l'agenda", () => agOpen(null, { type: "rdv" })], demandes: ["Nouveau signalement", () => location.hash = "saisie"], equipe: ["Nouveau signalement", () => location.hash = "saisie"], travaux: ["Ajouter des travaux", () => txOpen()], materiel: ["Noter un prêt", () => pretForm(true)], valider: ["Ajouter", () => $("aj-dlg").showModal()] };
 function pretForm(o) { $("pr-card").hidden = !o; if (o) { $("pr-card").scrollIntoView({ block: "start" }); scrollTo(0, 0); $("pr-mat").focus(); } }
 function menuPage(v) {
   const a = AJ[v]; $("top-new").hidden = !a; if (a) $("top-new").querySelector("span").textContent = a[0];
-  const p = { equipe: "demandes", saisie: "demandes" }[v] || v;
+  const p = { equipe: "demandes", saisie: "demandes", registre: "travaux" }[v] || v;
   document.querySelectorAll(".side a").forEach(x => x.getAttribute("href") === "#" + p ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   document.querySelectorAll(".vt a").forEach(x => x.toggleAttribute("aria-current", x.getAttribute("href") === "#" + v));
   if (matchMedia("(max-width:960px)").matches) $("nav-plus").open = false; else if ($("nav-plus").querySelector(".bas a:not(.tel)[aria-current]")) $("nav-plus").open = true;
@@ -1373,6 +1395,8 @@ async function connect() {
   for (const [col, map] of [["mat", S.m], ["pret", S.p], ["agd", S.a], ["dem", S.dm]]) S.db.collection(col).onSnapshot(s => { if (col === "agd" && !s.metadata?.fromCache) S.agLoaded = true; for (const ch of s.docChanges()) ch.type === "removed" ? map.delete(ch.doc.id) : map.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id }); renderAll(); }, () => {});
   const maj2 = () => { renderMessages(); if ($("ag-dlg").open) drawAgComs(); else if (["agenda", "tableau"].includes(S.view)) render(); };
   S.db.collection("com").onSnapshot(s => { S.com = s.docs.map(d => ({ ...d.data(), id: d.id })); maj2(); }, () => {});
+  S.db.collection("reg").onSnapshot(s => { S.reg = s.docs.map(d => ({ ...d.data(), id: d.id })); if (["registre", "tableau"].includes(S.view)) render(); }, () => {});
+  S.db.doc("config/registre").onSnapshot(d => { S.regCfg = d.data() || {}; if (S.view === "registre") render(); }, () => {});
   S.db.collection("res").onSnapshot(s => { S.accExt = s.docs.filter(d => !d.id.startsWith("g-")).map(d => { const x = d.data(); return { id: "x-" + d.id, t: x.t || "", s: x.s || "", d: x.d || "", h: x.h || "", hf: x.hf || "", df: x.df || "" }; }).filter(x => x.t && x.d); maj2(); }, () => {});
   S.db.doc("config/agenda").onSnapshot(s => { S.agMeta = s.exists ? s.data() : {}; renderAll(); }, () => {});
   S.db.collection("sig").onSnapshot(s => {

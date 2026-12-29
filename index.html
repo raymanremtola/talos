@@ -533,6 +533,7 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
  .ag-outils .seg{width:100%}.ag-outils .seg button{flex:1}.ag-outils #ag-q{flex:1 1 130px;width:auto}
 }
 .fond{margin:0;padding:10px 16px;color:var(--mut);font-size:14.5px}.fond button{border:0;background:none;padding:0;font:inherit;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer;text-align:left}.jl .jt small{white-space:nowrap}@media(max-width:960px){.jl .jt small{white-space:normal}}
+#v-registre .card-h{flex-wrap:wrap}#v-registre .card-h h2{white-space:nowrap}#rg-q{width:auto;flex:0 1 280px;margin-left:auto}#rg-dl{white-space:nowrap;flex:none}#rg-duree:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center}#rg-duree select{width:auto}#rg-duree label{margin:0}
 /* Écran d'affichage : couleurs de l'écran de l'accueil et blason en filigrane */
 .wall{--w-bg:#0a2745;--w-c1:#ffffff0f;--w-c2:#ffffff17;--w-line:#ffffff33;--w-ink:#fff;--w-mut:#d5e4f2;background:linear-gradient(168deg,#0a2745,#0c477a 55%,#0F70B7);isolation:isolate}
 .wall::before{content:"";position:absolute;z-index:-1;left:50%;top:54%;transform:translate(-50%,-50%);width:min(70vw,96vh);aspect-ratio:1;background:url(talos-embleme.svg) center/contain no-repeat;opacity:.17;filter:grayscale(1) brightness(1.7);pointer-events:none}
@@ -733,7 +734,15 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
         <div class="team" id="e-team"></div>
       </section>
 
+      <section id="v-registre" class="view">
+        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#registre">Registre des entreprises</a></nav>
+        <p class="mut" style="margin:0 0 16px">Rempli par l'accueil à l'arrivée et au départ des entreprises. Pour ajouter ou corriger une ligne, ouvrez <a href="accueil.html" target="_blank" rel="noopener">l'écran de l'accueil</a>.</p>
+        <div id="rg-cours"></div>
+        <div class="card" style="margin-top:16px"><div class="card-h"><i class="ti ti-history"></i><h2>Passages terminés</h2><input type="search" id="rg-q" class="sp" placeholder="Entreprise, personne, badge…" aria-label="Chercher dans le registre"><button type="button" class="btn sec sm" id="rg-dl"><i class="ti ti-download"></i>Télécharger</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Arrivée</th><th>Départ</th><th>Entreprise</th><th>Motif et lieu</th><th>Badge ou clé</th><th></th></tr></thead><tbody id="rg-h"></tbody></table></div></div>
+        <div class="small mut" id="rg-duree" style="margin-top:14px" hidden><label for="rg-j">Effacer automatiquement les passages terminés</label> <select id="rg-j"><option value="">Jamais</option><option value="90">après 3 mois</option><option value="180">après 6 mois</option><option value="365">après 1 an</option></select> <span id="rg-j-m" role="status"></span></div>
+      </section>
       <section id="v-travaux" class="view">
+        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#registre">Registre des entreprises</a></nav>
         <div class="x-top"><button type="button" class="btn pri" id="x-add"><i class="ti ti-plus"></i>Ajouter des travaux</button><span class="small mut">Travaux à venir, avec ou sans date. Sans date, ils vont dans « En attente de programmation ».</span></div>
         <div class="kpis" id="x-kpi"></div>
         <div class="card" style="margin:16px 0"><div class="card-h"><i class="ti ti-calendar-check" style="color:var(--ok)"></i><h2>Travaux programmés</h2><span class="sp small mut">Avec une date d'intervention</span><button type="button" class="btn sec sm" id="x-dl"><i class="ti ti-download"></i>Télécharger le tableau</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Date prévue</th><th>Travaux</th><th>Lieu</th><th>Entreprise ou service</th><th>Statut</th><th></th></tr></thead><tbody id="x-prog"></tbody></table></div></div>
@@ -805,7 +814,7 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
         <div class="g-act" style="display:flex;gap:8px;margin:16px 0"><button class="btn pri" id="g-save" type="button"><i class="ti ti-device-floppy"></i>Enregistrer les réglages</button><button class="btn sec" id="g-all" type="button"><i class="ti ti-download"></i>Exporter tous les signalements (CSV)</button></div>
         <div class="card"><div class="card-h"><i class="ti ti-lock"></i><h2>Qui voit quoi</h2></div><div class="card-b">
           <p class="small" id="g-stat"></p>
-          <p class="small mut">Talos s'ouvre avec un lien secret. Toute personne qui a un lien de gestion voit et modifie tout : ne le transférez pas. Le lien de l'accueil montre seulement les salles, les mariages et les évènements, et permet de laisser des commentaires. La base de données le garantit, pas seulement l'affichage.</p>
+          <p class="small mut">Talos s'ouvre avec un lien secret. Toute personne qui a un lien de gestion voit et modifie tout : ne le transférez pas. Le lien de l'accueil montre seulement les salles, les mariages, les évènements et les travaux datés. Il permet de laisser des commentaires et de tenir le registre des entreprises, rien d'autre. La base de données le garantit, pas seulement l'affichage.</p>
           <p class="small mut" style="margin:0">Les agents passent par le formulaire du QR code : ils envoient un signalement mais ne peuvent rien consulter.</p>
         </div></div>
       </section>
