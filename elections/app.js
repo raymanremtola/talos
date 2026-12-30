@@ -77,7 +77,7 @@ function ouvrirOrga() {
 async function copier(t) { try { await navigator.clipboard.writeText(t.map(l => l.map(c => String(c ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n')); dire('Tableau copié. Colle-le dans Excel.'); } catch { dire('La copie a été refusée par le navigateur.'); } }
 function csv(nom, t) { const q = c => { c = String(c ?? ''); if (/^[=+@-]/.test(c) && isNaN(c)) c = "'" + c; return '"' + c.replace(/"/g, '""') + '"'; }, a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + t.map(l => l.map(q).join(';')).join('\r\n')], { type: 'text/csv' })), download: nom }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function imprimer(html) { const f = el('iframe', { cl: 'impr', title: 'Fiches à imprimer', srcdoc: html }); $('impr')?.remove(); f.id = 'impr'; f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); }; document.body.append(f); }
-let mDire = 0; function dire(t) { aide(t); clearTimeout(mDire); mDire = setTimeout(() => { if (!attend) aide(); }, 4000); }
+let mDire = 0; function dire(t) { aide(t); clearTimeout(mDire); mDire = setTimeout(() => { if (!attend) aide(); }, 5000); }
 
 /* ---------- carte Google ---------- */
  const poses = new Map(), pins = new Map();
@@ -109,15 +109,75 @@ function plaques(o) {
   return r;
 }
 function dessiner(i) {
+  if (glisse?.i === i) return; if (sel?.t !== 'p') { pins.get('rot')?.remove(); pins.delete('rot'); }
   for (const x of poses.get(i) || []) x.remove(); poses.delete(i); pins.get(i)?.remove(); pins.delete(i); if (!carte) return; const o = pan(i); if (!o) return; const s = sel?.i === i;
   const l = plaques(o).map(path => { const g = new L3.Polygon3DInteractiveElement({ path, extruded: true, altitudeMode: 'RELATIVE_TO_GROUND', fillColor: s ? '#ffd9db' : o.etat === 'pose' ? '#d8f0e2' : '#f4f5f6', strokeColor: s ? '#c9050f' : '#59646d', strokeWidth: s ? 3 : 1 }); g.addEventListener('gmp-click', e => { if (attend) return clicCarte(e); choisir({ t: 'p', i }, true); }); return g; });
-  poses.set(i, l); carte.append(...l); epingle(i, o.p, 4.5, 'P' + o.num, 'pa ' + o.etat + (s ? ' s' : ''), o.nom, () => choisir({ t: 'p', i }));
+  poses.set(i, l); carte.append(...l); epingle(i, o.p, 4.5, 'P' + o.num, 'pa ' + o.etat + (s ? ' s' : ''), o.nom, () => choisir({ t: 'p', i }), i);
+  if (s) epingle('rot', bout(o), 1.2, '↻', 'rot', 'Tourner la rangée', () => { }, 'rot');
 }
-function epingle(k, p, alt, texte, cl, titre, f) { pins.get(k)?.remove(); const m = new L3.MarkerInteractiveElement({ position: LL(p, alt), altitudeMode: 'RELATIVE_TO_GROUND', title: titre }); m.append(el('div', { cl: 'pin ' + cl }, texte)); m.addEventListener('gmp-click', e => { e.stopPropagation?.(); f(); }); pins.set(k, m); carte.append(m); }
+const bout = o => { const L = (o.n || cand()) * .54 + 1.6; return bouge(o.p, Math.cos(o.cap * rad) * L, -Math.sin(o.cap * rad) * L); };
+function epingle(k, p, alt, texte, cl, titre, f, prise) { pins.get(k)?.remove(); const m = new L3.MarkerInteractiveElement({ position: LL(p, alt), altitudeMode: 'RELATIVE_TO_GROUND', title: titre }); m.append(el('div', { cl: 'pin ' + cl, ...(prise ? { 'data-prise': prise } : {}) }, texte)); m.addEventListener('gmp-click', e => { e.stopPropagation?.(); f(); }); pins.set(k, m); carte.append(m); }
 function dessinerLieux() { if (carte) for (const l of D.lieux) epingle('L' + l.id, l.p, 22, l.bv.join(' · '), (OR?.couleur(l.id) || '') + (sel?.t === 'l' && sel.i === l.id ? ' s' : ''), l.nom, () => choisir({ t: 'l', i: l.id })); }
 function tout() { if (!carte) return; for (const i of new Set([...poses.keys(), ...listeP()])) dessiner(i); dessinerLieux(); }
 function limite() { carte.append(new L3.Polyline3DElement({ path: [...D.commune, D.commune[0]].map(p => LL(p)), altitudeMode: 'CLAMP_TO_GROUND', strokeColor: '#c9050f', strokeWidth: 4 })); }
-const voler = (p, range, tilt, heading) => carte?.flyCameraTo({ endCamera: { center: LL(p, 33), range, tilt, heading: heading ?? carte.heading ?? 0 }, durationMillis: 1500 });
+const voler = (p, range, tilt, heading) => carte?.flyCameraTo({ endCamera: { center: LL(p, sol(p)), range, tilt, heading: heading ?? carte.heading ?? 0 }, durationMillis: 1500 });
+
+/* ---------- attraper un panneau et le glisser ---------- */
+// Google n'offre pas ce geste : on calcule le point du sol visé par le curseur à partir de la caméra, et la carte ne reçoit pas le geste.
+let glisse = null;
+const metres = (p, o) => [(p[1] - o[1]) * 111320 * Math.cos(o[0] * rad), (p[0] - o[0]) / MLA]; // est, nord
+function oeil() {
+  const c = carte.cameraPosition, H = (carte.heading || 0) * rad, t = (carte.tilt || 0) * rad; if (c && c.lat != null && c.altitude) return { p: [c.lat, c.lng], h: c.altitude, H, t };
+  const m = carte.center, r = carte.range; return { p: bouge([m.lat, m.lng], -Math.sin(t) * Math.sin(H) * r, -Math.sin(t) * Math.cos(H) * r), h: (m.altitude || 0) + Math.cos(t) * r, H, t };
+}
+function rayon(x, y, o) { // direction (est, nord, haut) sous le pixel x, y
+  const b = carte.getBoundingClientRect(), k = Math.tan((carte.fov || 35) / 2 * rad), v = (1 - (y - b.top) / b.height * 2) * k, u = ((x - b.left) / b.width * 2 - 1) * k * b.width / b.height, sH = Math.sin(o.H), cH = Math.cos(o.H), sT = Math.sin(o.t), cT = Math.cos(o.t);
+  return [sT * sH + u * cH + v * cT * sH, sT * cH - u * sH + v * cT * cH, -cT + v * sT];
+}
+const sol = p => D.sols.reduce((m, a) => { const d = Math.hypot(...metres(a, p)); return d < m[0] ? [d, a[2]] : m; }, [1e9, 31])[1]; // altitude IGN du relevé le plus proche
+function solSous(i, o) { // altitude du sol sous un panneau, déduite de la place de son étiquette à l'écran
+  const d = pins.get(i)?.firstElementChild?.getBoundingClientRect(), def = sol(pan(i).p); if (!d?.width) return def;
+  const r = rayon(d.left + d.width / 2, d.bottom, o), m = metres(pan(i).p, o.p), q = r[0] ** 2 + r[1] ** 2; if (q < .02) return def; const g = o.h + (m[0] * r[0] + m[1] * r[1]) / q * r[2] - 4.5; return g > 10 && g < 75 ? g : def;
+}
+function auPlan(x, y, h, o) { const r = rayon(x, y, o); if (r[2] > -.01) return null; const k = (h - o.h) / r[2]; if (k < 0 || k > 3000) return null; return bouge(o.p, r[0] * k, r[1] * k); }
+function surRangee(e, i) { // le curseur est-il sur les panneaux choisis ?
+  const o = oeil(), p = pan(i), g = solSous(i, o), r = rayon(e.clientX, e.clientY, o), m = metres(p.p, o.p), s = Math.sin(p.cap * rad), c = Math.cos(p.cap * rad), L = (p.n || cand()) * .54 + .5, den = r[0] * s + r[1] * c;
+  if (Math.abs(den) > .02) { const k = (m[0] * s + m[1] * c) / den, a = (r[0] * k - m[0]) * c - (r[1] * k - m[1]) * s, h = o.h + r[2] * k - g; if (k > 0 && Math.abs(a) < L && h > -.7 && h < 2.8) return true; }
+  const q = auPlan(e.clientX, e.clientY, g + 1, o); if (!q) return false; const d = metres(q, p.p); return Math.abs(d[0] * c - d[1] * s) < L && Math.abs(d[0] * s + d[1] * c) < .9;
+}
+function prise(e) {
+  if (!carte || attend || !carte.contains(e.target)) return null; const d = e.target.closest?.('[data-prise]')?.dataset.prise; if (d === 'rot') return sel?.t === 'p' ? { i: sel.i, rot: true } : null; if (d) return { i: d, h: 4.5 };
+  const o = oeil(), vise = (k, p, h, r) => { if (pins.get(k)?.firstElementChild?.getBoundingClientRect().width) return false; const q = ecran(p, sol(p) + h, o); return q && Math.abs(e.clientX - q[0]) < r && e.clientY < q[1] + 8 && e.clientY > q[1] - 2 * r; }; // secours si l'étiquette n'est pas un élément de la page
+  if (sel?.t === 'p' && vise('rot', bout(pan(sel.i)), 1.2, 22)) return { i: sel.i, rot: true }; for (const i of poses.keys()) if (vise(i, pan(i).p, 4.5, 24)) return { i, h: 4.5 };
+  return sel?.t === 'p' && !e.target.closest?.('.pin') && surRangee(e, sel.i) ? { i: sel.i, h: 1 } : null;
+}
+function ecran(p, h, o) { // l'inverse de rayon : où tombe un point à l'écran
+  const [x, y] = metres(p, o.p), z = h - o.h, sH = Math.sin(o.H), cH = Math.cos(o.H), sT = Math.sin(o.t), cT = Math.cos(o.t), a = x * sH + y * cH, d = a * sT - z * cT; if (d < 1 || d > 600) return null;
+  const b = carte.getBoundingClientRect(), f = b.height / 2 / Math.tan((carte.fov || 35) / 2 * rad); return [b.left + b.width / 2 + (x * cH - y * sH) / d * f, b.top + b.height / 2 - (a * cT + z * sT) / d * f];
+}
+const couper = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+addEventListener('pointerdown', e => {
+  if (glisse) return couper(e); if (e.button || !e.isPrimary) return; const q = prise(e); if (!q) return; couper(e); carte.stopCameraAnimation?.(); const o = oeil(), p = pan(q.i), g = solSous(q.i, o), h = g + (q.rot ? 1.2 : q.h), a = auPlan(e.clientX, e.clientY, h, o);
+  glisse = { ...q, id: e.pointerId, x: e.clientX, y: e.clientY, h, o: { ...p }, dep: a && metres(p.p, a), bouge: false }; document.body.classList.add('tient');
+}, { capture: true, passive: false });
+let trame = 0;
+addEventListener('pointermove', e => {
+  if (!glisse) { if (e.pointerType === 'mouse' && !e.buttons && $('carte').contains(e.target)) document.body.classList.toggle('prenable', !!prise(e)); return; }
+  couper(e); if (e.pointerId !== glisse.id) return; const G = glisse; if (!G.bouge && Math.hypot(e.clientX - G.x, e.clientY - G.y) < 5) return; G.bouge = true;
+  const a = auPlan(e.clientX, e.clientY, G.h, oeil()); if (!a) return;
+  if (G.rot) { const d = metres(a, G.o.p); if (Math.hypot(...d) > .5) { let c = (Math.atan2(-d[1], d[0]) / rad + 360) % 360; if (e.shiftKey) c = Math.round(c / 15) * 15; G.o.cap = +c.toFixed(1); } }
+  else if (G.dep && Math.hypot(...metres(a, G.o.p)) < 2000) G.o.p = bouge(a, ...G.dep).map(x => +x.toFixed(7));
+  if (!trame) trame = requestAnimationFrame(() => { trame = 0; if (glisse) suivre(glisse.i, glisse.o); });
+}, { capture: true, passive: false });
+function suivre(i, o) { const l = poses.get(i) || []; plaques(o).forEach((p, k) => { if (l[k]) l[k].path = p; }); const m = pins.get(i), r = pins.get('rot'); if (m) m.position = LL(o.p, 4.5); if (r && sel?.i === i) r.position = LL(bout(o), 1.2); }
+function lacher(e) {
+  if (!glisse) return; couper(e); if (e.pointerId !== glisse.id) return; const G = glisse; glisse = null; document.body.classList.remove('tient', 'prenable'); avale = performance.now();
+  if (e.type === 'pointercancel') { dessiner(G.i); return; } if (!G.bouge) { if (!G.rot) choisir({ t: 'p', i: G.i }, sel?.i === G.i); return; }
+  if (sel?.i !== G.i) choisir({ t: 'p', i: G.i }, true); changer('objets', G.i, G.rot ? { cap: G.o.cap } : { p: G.o.p, verif: true }); dire('Déplacé. « Annuler » le remet à sa place.');
+}
+let avale = -1e4; addEventListener('pointerup', lacher, true); addEventListener('pointercancel', lacher, true);
+for (const t of ['mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'click', 'dblclick']) addEventListener(t, e => { if (glisse || (performance.now() - avale < 400 && /up|end|click/.test(t) && $('carte').contains(e.target))) couper(e); }, { capture: true, passive: false });
+addEventListener('keydown', e => { if (glisse && e.key === 'Escape') { const i = glisse.i; glisse = null; document.body.classList.remove('tient'); dessiner(i); } });
 
 /* ---------- Street View : lien officiel de Google, sans clé ---------- */
 function streetView(p, cap = 0) { window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[0].toFixed(6)},${p[1].toFixed(6)}&heading=${Math.round(((cap + 180) % 360 + 360) % 360 - 180)}`, 'streetview'); }
@@ -126,8 +186,8 @@ const vueRue = o => o.cap == null ? streetView(o.p, carte?.heading || 0) : stree
 /* ---------- choisir ---------- */
 function choisir(s, sansVol) {
   const a = sel; sel = s; attend = null; aide(); if (a?.t === 'p') dessiner(a.i); if (s?.t === 'p') dessiner(s.i); dessinerLieux(); outils();
-  if (s) { if (s.t === 'p') onglet = 'panneaux'; else onglet = 'bureaux'; if (!sansVol) s.t === 'p' ? voler(pan(s.i).p, 45, 68, (pan(s.i).cap + 180 + 25) % 360) : voler(D.lieux.find(l => l.id === s.i).p, 220, 62); }
-  $('corps').scrollTop = 0; panneau();
+  if (s) { if (s.t === 'p') onglet = 'panneaux'; else onglet = 'bureaux'; if (!sansVol) s.t === 'p' ? voler(pan(s.i).p, 60, 62, (pan(s.i).cap + 180 + 25) % 360) : voler(D.lieux.find(l => l.id === s.i).p, 220, 62); }
+  $('corps').scrollTop = 0; panneau(); if (s?.t === 'p') { clearTimeout(mDire); aide('Attrape les panneaux ou leur étiquette rouge et fais-les glisser. La flèche ronde les tourne.'); }
 }
 function proche(c) { let b = null, d = 1e9; for (const a of D.adr) { const q = ((a[2] - c[0]) / MLA) ** 2 + ((a[3] - c[1]) * 73200) ** 2; if (q < d) { d = q; b = a; } } return d < 6400 ? b[1] + ' ' + D.rues[b[0]] : ''; }
 function aide(t) { $('aide').hidden = !t; $('aide').textContent = t || ''; }
@@ -160,9 +220,9 @@ function vPan(i) {
   const o = pan(i); if (!o) return []; const maj = p => changer('objets', i, p), pas = (av, dr) => () => { const h = (carte?.heading || 0) * rad; maj({ p: bouge(pan(i).p, Math.sin(h) * av + Math.cos(h) * dr, Math.cos(h) * av - Math.sin(h) * dr).map(x => +x.toFixed(7)), verif: true }); };
   return [bt('Tous les panneaux', () => choisir(null, true)), el('h2', {}, `P${o.num} · ${o.nom}`), el('p', { cl: 'doux' }, o.adr), o.cons && el('p', {}, el('b', {}, 'Consigne : '), o.cons),
     !o.verif && el('div', { cl: 'g' }, bt('La position est bonne', () => maj({ verif: true }))),
-    el('div', { cl: 'g' }, bt('Déplacer', () => demander({ t: 'p', i }, 'Clique sur la carte à l’endroit voulu.'), { cl: 'p' }), bt('Voir en Street View', () => vueRue(o))),
+    el('div', { cl: 'g' }, bt('Poser ailleurs d’un clic', () => demander({ t: 'p', i }, 'Clique sur la carte à l’endroit voulu.')), bt('Voir en Street View', () => vueRue(o))),
     el('label', { htmlFor: 'et-p' }, 'État'), el('select', { id: 'et-p', onchange: e => maj({ etat: e.target.value }) }, Object.entries(ETATS).map(([k, n]) => el('option', { value: k, selected: k === o.etat }, n))),
-    el('h3', {}, 'Ajuster de 50 cm'), el('div', { cl: 'croix' }, el('span'), bt('↑', pas(.5, 0), { 'aria-label': 'Avancer' }), el('span'), bt('←', pas(0, -.5), { 'aria-label': 'À gauche' }), bt('↓', pas(-.5, 0), { 'aria-label': 'Reculer' }), bt('→', pas(0, .5), { 'aria-label': 'À droite' })),
+    el('p', {}, 'Sur la carte, attrape les panneaux et fais-les glisser. La flèche ronde les tourne.'), el('h3', {}, 'Ajuster de 50 cm'), el('div', { cl: 'croix' }, el('span'), bt('↑', pas(.5, 0), { 'aria-label': 'Avancer' }), el('span'), bt('←', pas(0, -.5), { 'aria-label': 'À gauche' }), bt('↓', pas(-.5, 0), { 'aria-label': 'Reculer' }), bt('→', pas(0, .5), { 'aria-label': 'À droite' })),
     el('div', { cl: 'g' }, bt('Tourner à gauche', () => maj({ cap: (pan(i).cap + 350) % 360 })), bt('Tourner à droite', () => maj({ cap: (pan(i).cap + 10) % 360 }))),
     champ('nom', 'Lieu', o.nom, v => maj({ nom: v })), champ('nb', `Nombre de panneaux (vide : ${cand()})`, o.n, v => maj({ n: v ? Math.min(40, Math.max(1, Math.round(+v) || 1)) : null }), { type: 'number', min: 1, max: 40 }), champ('note', 'Remarque', o.note, v => maj({ note: v }), { zone: true }),
     el('div', { cl: 'g' }, bt('Supprimer', () => { sel = null; effacer(i); }, { cl: 'r' }))];
