@@ -532,8 +532,17 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
  .jl{grid-template-columns:62px minmax(0,1fr) auto;gap:5px 10px;padding:12px 8px}.jl .jt{grid-row:1/3}.jl .jt b{font-size:17px}.jl .jt small{font-size:12.5px;line-height:1.3;display:block}.jl .nat{justify-self:start}.jl .jx{grid-column:2/4;grid-row:2}.jl .jm{grid-column:3;grid-row:1}.jl .jm em span{display:none}
  .ag-outils .seg{width:100%}.ag-outils .seg button{flex:1}.ag-outils #ag-q{flex:1 1 130px;width:auto}
 }
-.fond{margin:0;padding:10px 16px;color:var(--mut);font-size:14.5px}.fond button{border:0;background:none;padding:0;font:inherit;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer;text-align:left}.jl .jt small{white-space:nowrap}@media(max-width:960px){.jl .jt small{white-space:normal}}
+.fond{margin:0;padding:10px 16px;color:var(--mut);font-size:14.5px}.fond button{border:0;background:none;padding:0;font:inherit;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer;text-align:left}.jl .jt small{white-space:nowrap}.jl .jt small.mq{white-space:normal;color:var(--p2);line-height:1.25;display:block}@media(max-width:960px){.jl .jt small{white-space:normal}}
 #v-registre .card-h{flex-wrap:wrap}#v-registre .card-h h2{white-space:nowrap}#rg-q{width:auto;flex:0 1 280px;margin-left:auto}#rg-dl{white-space:nowrap;flex:none}#rg-duree:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center}#rg-duree select{width:auto}#rg-duree label{margin:0}
+/* horaires et entreprises */
+.hc{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}.hc button{font:inherit;font-size:13.5px;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:99px;padding:6px 12px;min-height:34px;cursor:pointer}.hc button:hover{border-color:var(--brand)}.hc button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}.hc.manque{outline:2px solid var(--p2);outline-offset:5px;border-radius:12px}
+.sugw{position:relative}.sug{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0a274533;overflow:auto;max-height:290px;padding:4px}.sug[hidden]{display:none}.sug div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 12px;border-radius:7px;cursor:pointer}.sug div:hover,.sug div[aria-selected=true]{background:light-dark(#e8f1f9,#1b2c45)}.sug b{overflow-wrap:anywhere}.sug small{color:var(--mut);white-space:nowrap}
+#txf-hist{margin:-6px 0 14px;font-size:14px}#txf-hist summary{cursor:pointer;color:var(--brand);font-weight:700}#txf-hist>div{border-left:3px solid var(--line);margin-top:8px;padding-left:4px}
+.en-h{margin:0 0 14px}.en-h input{width:100%;max-width:460px}.en{margin-bottom:10px}.en summary{display:flex;gap:14px;align-items:baseline;justify-content:space-between;padding:15px 18px;cursor:pointer;list-style:none}.en summary::-webkit-details-marker{display:none}.en summary b{font-size:17px;overflow-wrap:anywhere}.en summary span{color:var(--mut);font-size:14px;text-align:right}.en-b{padding:0 10px 14px}.en-b>.btn{margin:12px 8px 0}
+.el{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:4px 14px;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;border-top:1px solid var(--line2);padding:10px 8px;align-items:start}button.el{cursor:pointer}button.el:hover{background:light-dark(#f2f6fa,#18243a)}.el small{display:block;color:var(--mut);font-size:13.5px}.el .es{color:var(--mut);font-size:13.5px;white-space:nowrap}#txf-hist .el{grid-template-columns:92px minmax(0,1fr) auto}
+@media(max-width:560px){.el,#txf-hist .el{grid-template-columns:minmax(0,1fr) auto}.el .ex{grid-column:1/-1;grid-row:2}.vt{flex-wrap:wrap}}
+
+.agc.mini{flex-wrap:wrap;row-gap:0}.agc.mini .tm{white-space:nowrap}.agc.mini b{flex:1 1 60%;min-width:0}#agf-accw{margin-bottom:14px}
 /* Écran d'affichage : couleurs de l'écran de l'accueil et blason en filigrane */
 .wall{--w-bg:#0a2745;--w-c1:#ffffff0f;--w-c2:#ffffff17;--w-line:#ffffff33;--w-ink:#fff;--w-mut:#d5e4f2;background:linear-gradient(168deg,#0a2745,#0c477a 55%,#0F70B7);isolation:isolate}
 .wall::before{content:"";position:absolute;z-index:-1;left:50%;top:54%;transform:translate(-50%,-50%);width:min(70vw,96vh);aspect-ratio:1;background:url(talos-embleme.svg) center/contain no-repeat;opacity:.17;filter:grayscale(1) brightness(1.7);pointer-events:none}
@@ -555,9 +564,8 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
 @media(max-width:700px){.wall .agr{grid-template-columns:76px minmax(0,1fr);gap:4px 12px}.wall .agr>.nat{justify-self:start;min-width:96px}.wall .agr>.agt{grid-row:1/span 2}.wall .agr>.agx{grid-column:2}.wall .w-tx{grid-template-columns:minmax(0,1fr);display:grid;gap:8px}.wall .w-tx .dt{justify-self:start}.wall .w-tx .tx{min-width:0}.wall #m-p4,.wall #m-p4 .w-cols,.wall #m-p4 .w-cols2,.wall #m-p4>div:not(.w-pg-h){grid-template-columns:minmax(0,1fr)!important}.wall .w-pages button{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px}}
 /* en-tête : l'heure et les boutons ne se chevauchent plus */
 @media(min-width:1101px){.wall .w-pages,.wall .w-time,.wall .w-ctl{flex:none}.wall .w-head{gap:14px}.wall .w-head img.w-tl+div{min-width:0}.wall .w-head .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wall .w-head .live{display:inline-flex;margin-inline-end:10px;vertical-align:middle}.wall .w-pages{gap:5px}.wall .w-pages button{padding-inline:9px}.wall .live{flex:none}.wall .w-date{white-space:nowrap}.wall .w-ctl button,.wall .w-ctl a{font-size:0;gap:0;padding:0;width:40px;justify-content:center}.wall .w-ctl .ti{font-size:19px}}
-/* terminé depuis moins de 7 jours */
-.wall .w-card.fini{border-left-color:#4ade80;background:#16a34a40}.wall .w-card.fini .ic{background:#16a34a;color:#fff}.wall .w-card.fini .age{color:#a7f3c3}.wall .w-card.fini .ft{color:#d7f7e2}
-.wall .w-tx.fini{background:#16a34a40}.wall .w-tx.fini .dt{background:#16a34a}.wall .w-tx.fini .dt i{color:#fff}.wall .w-tx.fini .tx em{color:#a7f3c3;text-transform:none}
+/* terminé depuis moins de 7 jours : une petite ligne */
+.wall .w-fait{display:flex;gap:8px;align-items:baseline;padding:2px 6px;font-size:clamp(12px,.85vw,15px);color:#d5e4f2;min-width:0}.wall .w-fait b{font-weight:400;font-size:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.wall .w-fait small{font-size:inherit;white-space:nowrap;opacity:.85;margin-left:auto}
 </style>
 </head>
 <body>
@@ -738,14 +746,19 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
       </section>
 
       <section id="v-registre" class="view">
-        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#registre">Registre des entreprises</a></nav>
+        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#entreprises">Par entreprise</a><a href="#registre">Registre des entreprises</a></nav>
         <p class="mut" style="margin:0 0 16px">Rempli par l'accueil à l'arrivée et au départ des entreprises. Pour ajouter ou corriger une ligne, ouvrez <a href="accueil.html" target="_blank" rel="noopener">l'écran de l'accueil</a>.</p>
         <div id="rg-cours"></div>
         <div class="card" style="margin-top:16px"><div class="card-h"><i class="ti ti-history"></i><h2>Passages terminés</h2><input type="search" id="rg-q" class="sp" placeholder="Entreprise, personne, badge…" aria-label="Chercher dans le registre"><button type="button" class="btn sec sm" id="rg-dl"><i class="ti ti-download"></i>Télécharger</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Arrivée</th><th>Départ</th><th>Entreprise</th><th>Motif et lieu</th><th>Badge ou clé</th><th></th></tr></thead><tbody id="rg-h"></tbody></table></div></div>
         <div class="small mut" id="rg-duree" style="margin-top:14px" hidden><label for="rg-j">Effacer automatiquement les passages terminés</label> <select id="rg-j"><option value="">Jamais</option><option value="90">après 3 mois</option><option value="180">après 6 mois</option><option value="365">après 1 an</option></select> <span id="rg-j-m" role="status"></span></div>
       </section>
+      <section id="v-entreprises" class="view">
+        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#entreprises">Par entreprise</a><a href="#registre">Registre des entreprises</a></nav>
+        <div class="en-h"><input type="search" id="en-q" placeholder="Chercher une entreprise, des travaux, un lieu…" aria-label="Chercher une entreprise"></div>
+        <div id="en-l"></div>
+      </section>
       <section id="v-travaux" class="view">
-        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#registre">Registre des entreprises</a></nav>
+        <nav class="vt" aria-label="Affichage"><a href="#travaux">Travaux</a><a href="#entreprises">Par entreprise</a><a href="#registre">Registre des entreprises</a></nav>
         <div class="x-top"><button type="button" class="btn pri" id="x-add"><i class="ti ti-plus"></i>Ajouter des travaux</button><span class="small mut">Travaux à venir, avec ou sans date. Sans date, ils vont dans « En attente de programmation ».</span></div>
         <div class="kpis" id="x-kpi"></div>
         <div class="card" style="margin:16px 0"><div class="card-h"><i class="ti ti-calendar-check" style="color:var(--ok)"></i><h2>Travaux programmés</h2><span class="sp small mut">Avec une date d'intervention</span><button type="button" class="btn sec sm" id="x-dl"><i class="ti ti-download"></i>Télécharger le tableau</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Date prévue</th><th>Travaux</th><th>Lieu</th><th>Entreprise ou service</th><th>Statut</th><th></th></tr></thead><tbody id="x-prog"></tbody></table></div></div>
@@ -891,6 +904,7 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
       <div class="field"><label for="agf-h">Début</label><input id="agf-h" type="time"></div>
       <div class="field"><label for="agf-hf">Fin</label><input id="agf-hf" type="time"></div>
     </div>
+    <div class="hc" id="agf-hc" role="group" aria-label="Horaires rapides"><button type="button" data-min="30">30 min</button><button type="button" data-min="60">1 h</button><button type="button" data-min="120">2 h</button><button type="button" data-de="08:00" data-a="12:00">8h à 12h</button><button type="button" data-de="14:00" data-a="17:00">14h à 17h</button><button type="button" data-de="08:00" data-a="17:00">8h à 17h</button><button type="button" data-jour="1">Toute la journée</button></div>
     <label class="agf-ck"><input type="checkbox" id="agf-multi">Sur plusieurs jours</label>
     <div class="field" id="agf-dfw" hidden><label for="agf-df">Jusqu'au</label><input id="agf-df" type="date"></div>
     <div class="field"><label for="agf-s">Salle ou lieu</label><input id="agf-s" list="dl-salles" maxlength="80" placeholder="Choisir une salle ou écrire un lieu"></div>
@@ -920,20 +934,26 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
     </div>
     <p class="small mut" style="margin:-4px 0 10px">Sans date : « En attente de programmation ». Pour reporter, changez simplement la date.</p>
     <div class="fg2">
+      <div class="field"><label for="txf-h">Heure de début</label><input id="txf-h" type="time"></div>
+      <div class="field"><label for="txf-hf">Heure de fin</label><input id="txf-hf" type="time"></div>
+    </div>
+    <div class="hc" id="txf-hc" role="group" aria-label="Horaires rapides"><button type="button" data-min="60">1 h</button><button type="button" data-min="120">2 h</button><button type="button" data-de="08:00" data-a="12:00">8h à 12h</button><button type="button" data-de="14:00" data-a="17:00">14h à 17h</button><button type="button" data-de="08:00" data-a="17:00">8h à 17h</button></div>
+    <div class="fg2">
       <div class="field"><label for="txf-niv">Niveau</label><select id="txf-niv"></select></div>
       <div class="field"><label for="txf-lieu">Lieu</label><select id="txf-lieu"></select></div>
     </div>
     <div class="field"><label for="txf-prec">Précision (salle, bureau, porte)</label><input id="txf-prec" maxlength="120"></div>
     <div class="fg2">
-      <div class="field"><label for="txf-pr">Entreprise ou service</label><input id="txf-pr" maxlength="120" placeholder="Ex. : DGST, S3M…"></div>
+      <div class="field"><label for="txf-pr">Entreprise ou service</label><input id="txf-pr" maxlength="120" placeholder="Choisir ou écrire un nom"></div>
       <div class="field"><label for="txf-cat">Catégorie</label><select id="txf-cat"></select></div>
     </div>
+    <details id="txf-hist" hidden><summary></summary><div></div></details>
     <div class="fg2">
       <div class="field"><label for="txf-as">Suivi par</label><input id="txf-as" list="dl-agents" maxlength="80" placeholder="Facultatif"></div>
       <div class="field"><label for="txf-cout">Coût estimé (€)</label><input id="txf-cout" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Facultatif"></div>
     </div>
     <div class="field"><label for="txf-accn">Consigne pour l'accueil</label><textarea id="txf-accn" rows="2" maxlength="500" placeholder="Ex. : passer par l'escalier sud, prévenir la sécurité à l'arrivée"></textarea></div>
-    <p class="small mut" style="margin:-4px 0 10px">Dès qu'il y a une date, l'accueil voit l'intitulé, les dates, le lieu, l'entreprise et cette consigne. Rien d'autre.</p>
+    <p class="small mut" style="margin:-4px 0 10px">Dès qu'il y a une date, l'accueil voit l'intitulé, les dates, l'horaire, le lieu, l'entreprise et cette consigne. Rien d'autre.</p>
     <div class="field"><label for="txf-desc">Détails, pour l'équipe seulement</label><textarea id="txf-desc" rows="3" maxlength="2000"></textarea></div>
     <p class="small mut" id="txf-meta" style="margin:6px 0 0"></p>
   </div>

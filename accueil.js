@@ -35,9 +35,10 @@ function ouTra(e) { const t = mots(e.t), niv = e.niv === "Rez-de-chaussée" ? "R
 
 function row(e, d, etat, note) {
   const tra = e.type === "travaux", long = multi(e) && e.df > d;
-  const h = tra || multi(e) || !e.h ? (long ? `<small>${esc(finCourte(e, d))}</small>` : multi(e) ? "<small>dernier jour</small>" : tra ? "" : "<small>journée</small>") : `<b>${esc(hF(e.h))}</b>${e.hf ? `<small>à ${esc(hF(e.hf))}</small>` : ""}`;
+  const fin = multi(e) && e.h ? (long ? finCourte(e, d) : "dernier jour") : "";
+  const h = !e.h ? (long ? `<small>${esc(finCourte(e, d))}</small>` : multi(e) ? "<small>dernier jour</small>" : tra ? "" : "<small>journée</small>") : `<b>${esc(hF(e.h))}</b>${e.hf ? `<small>à ${esc(hF(e.hf))}</small>` : ""}`;
   const l2 = tra ? [e.qui ? `<b>${esc(e.qui)}</b>` : "", esc(ouTra(e))].filter(Boolean).join(" · ") + (e.qui ? "" : ' <i class="ap">intervenant à préciser</i>') : esc(e.s || "Salle à préciser");
-  return `<article class="r ${etat}${tra ? " tra" : ""}"><div class="t">${h}</div>${puce(e)}<div class="x"><h3>${esc(titre(e))}${etat === "now" ? ' <em class="ec">en ce moment</em>' : etat === "past" ? ' <em class="ec">terminé</em>' : ""}</h3><p>${l2}</p>${e.n && note ? `<p class="cs">${esc(e.n)}</p>` : ""}</div>${tra ? "" : comBtn(e.id)}</article>`;
+  return `<article class="r ${etat}${tra ? " tra" : ""}"><div class="t">${h}</div>${puce(e)}<div class="x"><h3>${esc(titre(e))}${etat === "now" ? ' <em class="ec">en ce moment</em>' : etat === "past" ? ' <em class="ec">terminé</em>' : ""}</h3><p>${l2}${fin ? " · " + esc(fin) : ""}</p>${e.n && note ? `<p class="cs">${esc(e.n)}</p>` : ""}</div>${tra ? "" : comBtn(e.id)}</article>`;
 }
 
 function une(k, e, on, ou, av, serre) {
@@ -126,7 +127,7 @@ function dessineReg() {
 function regForm(x) {
   const f = $("rg-f"), td = iso(new Date()); RG.corr = x || null; RG.i = x ? x.id : "r" + crypto.randomUUID().replace(/-/g, ""); f.reset(); f.hidden = false; $("rg-new").hidden = true; $("rg-e").textContent = "";
   const T = x ? [] : [...S.tra.values()].filter(e => jourDe(e, td)); $("rg-t").hidden = !T.length;
-  $("rg-t").innerHTML = T.length ? "<b>Travaux prévus aujourd'hui</b>" + T.map(e => `<button type="button" data-rt="${esc(e.id)}">${esc([e.qui, e.t].filter(Boolean).join(" · "))}</button>`).join("") : "";
+  $("rg-t").innerHTML = T.length ? "<b>Travaux prévus aujourd'hui</b>" + T.map(e => `<button type="button" data-rt="${esc(e.id)}">${esc([e.h && hF(e.h), e.qui, e.t].filter(Boolean).join(" · "))}</button>`).join("") : "";
   for (const k of ["ent", "nom", "motif", "lieu", "num"]) f.elements[k].value = x?.[k] || ""; f.elements.objet.value = x?.objet || "";
   f.elements.h.value = hhmm(x ? x.a : Date.now()); f.elements.h.dataset.v = f.elements.h.value; f.elements.hd.value = x?.dep ? hhmm(x.dep) : ""; $("rg-hd").hidden = !x?.dep; f.elements.prenom.value = localStorage.getItem("talos-prenom") || ""; $("rg-p").hidden = S.canEdit;
   $("rg-ok").textContent = x ? "Enregistrer la correction" : "Enregistrer l'arrivée"; regObjet(); f.scrollIntoView({ block: "nearest" }); f.elements.ent.focus();
@@ -187,10 +188,10 @@ function renderScreen() {
     blocs.push({ a: d, b: d, cle, ev, tr });
   }
   const p = blocs.map(({ a, b, ev, tr }) => {
-    const note = e => { const k = vu.has(e.id); vu.add(e.id); return !k; }, L = [...ev.filter(e => e.h && !multi(e)), ...ev.filter(e => !e.h || multi(e))], et = e => a === td ? etatDe(e, td, m) : "avenir";
+    const note = e => { const k = vu.has(e.id); vu.add(e.id); return !k; }, fx = e => e.h && (e.tra || !multi(e)), L = [...ev, ...tr.map(e => ({ ...e, tra: true }))].sort((x, y) => fx(x) && fx(y) ? x.h.localeCompare(y.h) : fx(x) ? -1 : fx(y) ? 1 : !!x.tra - !!y.tra), et = e => !e.tra && a === td ? etatDe(e, td, m) : "avenir";
     const passe = L.filter(e => et(e) === "past"), reste = L.filter(e => et(e) !== "past"), lignes = l => l.map(e => row(e, a, et(e), note(e))).join("");
     const nom = a !== b ? `<b>Du ${esc(longD(a))} au ${esc(longD(b))}</b>` : a === td ? `<b>Aujourd'hui</b> ${esc(longD(a))}` : a === dem ? `<b>Demain</b> ${esc(longD(a))}` : `<b>${esc(maj1(longD(a)))}</b>`;
-    return `<section class="j${a === td ? " auj" : ""}"><h2>${nom}</h2>${passe.length > 2 ? `<details class="fin"${S.finOuvert ? " open" : ""}><summary>${passe.length} terminés</summary>${lignes(passe)}</details>` : lignes(passe)}${lignes(reste)}${tr.map(e => row(e, a, "avenir", note(e))).join("")}${L.length || tr.length ? "" : '<p class="vd">Rien de prévu</p>'}</section>`;
+    return `<section class="j${a === td ? " auj" : ""}"><h2>${nom}</h2>${passe.length > 2 ? `<details class="fin"${S.finOuvert ? " open" : ""}><summary>${passe.length} terminés</summary>${lignes(passe)}</details>` : lignes(passe)}${lignes(reste)}${L.length ? "" : '<p class="vd">Rien de prévu</p>'}</section>`;
   }).join("");
   const el = $("lst"), y = el.scrollTop; pose(el, S.ok ? p || '<p class="vd">Rien de prévu cette semaine</p>' : ""); el.scrollTop = y;
   ajuste(); suite();
@@ -297,6 +298,21 @@ const veutGestion = false; setTimeout(() => S.canKnown || setMode("ecran"));
     $("dot").classList.add("on"); $("sync").textContent = "À jour · " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); render(); trySync();
   }, () => { clearTimeout(to); $("dot").classList.remove("on"); $("sync").textContent = "Accès refusé : rouvrez cet écran avec le lien qui vous a été envoyé."; syStatus("Accès à l'écran de l'accueil refusé.", "err"); if (S.pending) S.emb?.emit?.({ ack: S.pending.at, ok: false, err: "accès à l'écran de l'accueil refusé" }); });
 })();
+function propose(inp, cherche, choisi) {
+  const box = document.createElement("div"); box.className = "sug"; box.hidden = true; box.id = (inp.id || inp.name) + "-sug"; box.setAttribute("role", "listbox"); inp.after(box); inp.parentElement.classList.add("sugw");
+  inp.setAttribute("role", "combobox"); inp.setAttribute("aria-controls", box.id); inp.setAttribute("aria-expanded", "false"); let sel = -1, L = [];
+  const ferme = () => { box.hidden = true; sel = -1; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); };
+  const dessine = () => { box.innerHTML = L.map((e, i) => `<div role="option" id="${box.id}-${i}" data-i="${i}" aria-selected="${i === sel}"><b>${esc(e.nom)}</b>${e.info ? `<small>${esc(e.info)}</small>` : ""}</div>`).join(""); box.hidden = !L.length; inp.setAttribute("aria-expanded", String(!!L.length)); if (sel >= 0) { inp.setAttribute("aria-activedescendant", `${box.id}-${sel}`); box.children[sel].scrollIntoView({ block: "nearest" }); } else inp.removeAttribute("aria-activedescendant"); };
+  const ouvre = () => { L = cherche(inp.value.trim()); if (L.length === 1 && L[0].nom === inp.value.trim()) L = []; sel = -1; dessine(); };
+  const prend = i => { inp.value = L[i].nom; ferme(); choisi?.(); };
+  inp.addEventListener("focus", ouvre); inp.addEventListener("click", () => box.hidden && ouvre()); inp.addEventListener("input", () => { ouvre(); choisi?.(); }); inp.addEventListener("blur", ferme);
+  inp.addEventListener("keydown", ev => { if (box.hidden) { if (ev.key === "ArrowDown") { ev.preventDefault(); ouvre(); } return; }
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); sel = (sel + (ev.key === "ArrowDown" ? 1 : sel < 0 ? 0 : -1) + L.length) % L.length; dessine(); }
+    else if (ev.key === "Enter" && sel >= 0) { ev.preventDefault(); prend(sel); } else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); ferme(); } });
+  box.addEventListener("mousedown", ev => { ev.preventDefault(); const o = ev.target.closest("[data-i]"); if (o) prend(+o.dataset.i); });
+}
+S.ents = []; (async () => { const db = await window.claude.use("db"); db.doc("ents/liste").onSnapshot(d => { S.ents = d.data()?.l || []; }); })();
+propose($("rg-f").elements.ent, v => { const q = norme(v); return (q ? S.ents.filter(n => norme(n).includes(q)).sort((a, b) => !norme(a).startsWith(q) - !norme(b).startsWith(q)) : S.ents).slice(0, 7).map(nom => ({ nom })); }, () => {});
 const C = { l: new Map(), res: null };
 const comsDe = id => [...C.l.values()].filter(c => (c.res || "") === id).sort((a, b) => a.t - b.t);
 const comHeure = t => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

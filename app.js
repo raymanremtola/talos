@@ -24,7 +24,7 @@ const ICO = { elec: "bolt", plomb: "droplet", cvc: "temperature", serr: "key", b
 const SOURCES = [["tel", "Appel téléphonique", "phone"], ["accueil", "Passage à l'accueil", "user"], ["mail", "Courriel", "mail"], ["constat", "Constat de l'équipe", "eye"], ["qr", "QR code", "qrcode"], ["autre", "Autre", "dots"]];
 const SRC = Object.fromEntries(SOURCES.map(s => [s[0], s]));
 const FLOORS = ["2e étage", "1er étage", "Rez-de-chaussée", "Sous-sol"];
-const TITLES = { tableau: "Aujourd'hui", agenda: "Agenda", valider: "Demandes à valider", demandes: "Signalements", equipe: "Signalements", saisie: "Nouveau signalement", travaux: "Travaux", registre: "Travaux", materiel: "Prêts de matériel", parking: "Parking", mur: "Écran d'affichage", rapport: "Rapport et chiffres", qr: "QR codes", catalogue: "Catalogue", reglages: "Réglages" };
+const TITLES = { tableau: "Aujourd'hui", agenda: "Agenda", valider: "Demandes à valider", demandes: "Signalements", equipe: "Signalements", saisie: "Nouveau signalement", travaux: "Travaux", registre: "Travaux", entreprises: "Travaux", materiel: "Prêts de matériel", parking: "Parking", mur: "Écran d'affichage", rapport: "Rapport et chiffres", qr: "QR codes", catalogue: "Catalogue", reglages: "Réglages" };
 const S = { t: new Map(), cfg: { equipe: [], services: SERVICES.slice(), sla: { 1: 2, 2: 24, 3: 120, 4: 360 } },
   db: null, apps: [], ok: false, checked: false, local: false, assets: null, dl: null, mcp: null, loaded: false, view: "", tab: "ouverts",
   sync: { state: "idle", at: 0, msg: "", n: 0 } };
@@ -108,7 +108,7 @@ async function patch(t, p) {
   if (S.local) { persistLocal(); return; }
   try { await S.db.doc("sig/" + t.ref).update({ ...p, updatedAt: n.updatedAt }); } catch (e) { S.t.set(t.ref, t); throw e; }
 }
-const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "parking", "registre", "mur", "rapport", "qr", "catalogue", "reglages"];
+const VIEWS = ["tableau", "saisie", "demandes", "equipe", "travaux", "materiel", "valider", "agenda", "parking", "registre", "entreprises", "mur", "rapport", "qr", "catalogue", "reglages"];
 function route() {
   let v = location.hash.slice(1).split("?")[0];
   if (!VIEWS.includes(v)) v = "tableau";
@@ -130,7 +130,7 @@ function render() {
   if (!S.ok) return;
   relay(); if (compact()) return;
   const v = S.view;
-  if (v === "tableau") { renderDash(); renderJour(); } else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider(); else if (v === "registre") renderRegistre();
+  if (v === "tableau") { renderDash(); renderJour(); } else if (v === "demandes") renderList(); else if (v === "mur") renderWall(); else if (v === "materiel") renderMat(); else if (v === "agenda") renderAgenda(); else if (v === "valider") renderValider(); else if (v === "registre") renderRegistre(); else if (v === "entreprises") renderEntreprises();
   else if (v === "rapport") { renderRapport(); renderDash(); } else if (v === "equipe") renderEquipe(); else if (v === "travaux") renderTravaux(); else if (v === "reglages") renderReg(); else if (v === "qr") renderQR(); else if (v === "saisie") drawSummary();
   const o = sigs().filter(t => t.statut === "nouveau").length; $("cnt").hidden = !o; $("cnt").textContent = o;
   const dn = [...S.dm.values()].filter(x => x.statut === "nouvelle").length; $("cnt-dm").hidden = !dn; $("cnt-dm").textContent = dn;
@@ -349,6 +349,7 @@ function openTicket(ref) {
     <ul class="tl">${tl}</ul>
   </div>
   ${t.deleted ? `<div class="df"><span class="small mut" style="align-self:center">Supprimé${t.deletedBy ? " par " + esc(t.deletedBy) : ""} le ${esc(fmtDT(t.deletedAt))}</span><button class="btn ghost-danger" id="d-purge" type="button" style="margin-inline-start:auto"><i class="ti ti-trash-x"></i>Supprimer définitivement</button><button class="btn pri" id="d-restore" type="button"><i class="ti ti-arrow-back-up"></i>Restaurer</button></div>` : `<div class="df" id="d-delbar" hidden><span style="align-self:center;font-weight:700;color:var(--p1)">Supprimer ce signalement ?</span><button class="btn danger" id="d-del-ok" type="button" style="margin-inline-start:auto"><i class="ti ti-trash"></i>Oui, supprimer</button><button class="btn sec" id="d-del-no" type="button">Annuler</button></div><div class="df" id="d-bar"><button class="btn ghost-danger" id="d-del" type="button" title="Supprimer ce signalement" aria-label="Supprimer ce signalement"><i class="ti ti-trash"></i></button><button class="btn sec" type="button" data-q="pris"><i class="ti ti-hand-grab"></i>Prendre en charge</button><button class="btn sec" type="button" data-q="cours"><i class="ti ti-tool"></i>En cours</button><button class="btn ok" type="button" data-q="resolu"><i class="ti ti-check"></i>Résolu</button><button class="btn pri" id="d-save" type="button" style="margin-inline-start:auto"><i class="ti ti-device-floppy"></i>Enregistrer</button></div>`}`;
+  if ($("d-pr")) propose($("d-pr"), v => entCherche(norm(v)));
   if (!$("dlg").open) $("dlg").showModal();
 }
 async function saveT(quick, withNote) {
@@ -504,7 +505,7 @@ const placeOf = t => [t.niveau, t.lieu, t.porte && "porte " + t.porte, t.prec].f
 const isTrx = t => !isEvt(t) && (t.statut === "travaux" || !!t.datePrevue || /^TRX/.test(t.ref));
 const trx = () => all().filter(t => OPEN.has(t.statut) && isTrx(t));
 function trxRow(t, d) {
-  return `<tr data-r="${esc(t.ref)}"><td><b>${esc(d)}</b>${t.dateFin && t.dateFin !== t.datePrevue ? `<div class="tm">au ${esc(fmtISO(t.dateFin))}</div>` : ""}</td><td><div class="cell-t">${catIcon(t.cat)}<div><div class="tt">${esc(t.sub)}</div><div class="tm"><span class="ref">${esc(t.ref)}</span></div></div></div></td><td>${esc(placeOf(t) || "—")}</td><td>${esc(t.presta || t.assign || "À préciser")}</td><td>${stPill(t.statut)}</td><td class="act">${trxAct(t)}</td></tr>`;
+  return `<tr data-r="${esc(t.ref)}"><td><b>${esc(d)}</b>${t.dateFin && t.dateFin !== t.datePrevue ? `<div class="tm">au ${esc(fmtISO(t.dateFin))}</div>` : ""}${t.h && t.datePrevue ? `<div class="tm">${esc(horaire(t))}</div>` : ""}</td><td><div class="cell-t">${catIcon(t.cat)}<div><div class="tt">${esc(t.sub)}</div><div class="tm"><span class="ref">${esc(t.ref)}</span></div></div></div></td><td>${esc(placeOf(t) || "—")}</td><td>${esc(t.presta || t.assign || "À préciser")}</td><td>${stPill(t.statut)}</td><td class="act">${trxAct(t)}</td></tr>`;
 }
 function trxLists() {
   const l = trx();
@@ -521,7 +522,7 @@ function renderTravaux() {
 }
 async function downloadTravaux() {
   const [p, w] = trxLists(), logo = await dataURL("logo.png"), tl = await dataURL("talos-logo.svg"), d = new Date();
-  const tb = (l, f) => l.length ? `<table><thead><tr><th>${f ? "Date prévue" : "Depuis le"}</th><th>Travaux</th><th>Lieu</th><th>Entreprise ou service</th><th>Statut</th></tr></thead><tbody>${l.map(t => `<tr><td>${esc(f ? fmtISO(t.datePrevue) + (t.dateFin && t.dateFin !== t.datePrevue ? " au " + fmtISO(t.dateFin) : "") : fmtD(t.createdAt))}</td><td><b>${esc(t.sub)}</b>${t.solution ? `<br><small>${esc(t.solution)}</small>` : ""}</td><td>${esc(placeOf(t) || "—")}</td><td>${esc(t.presta || t.assign || "À préciser")}</td><td>${esc(STA[t.statut]?.nom || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="e">Aucun.</p>`;
+  const tb = (l, f) => l.length ? `<table><thead><tr><th>${f ? "Date prévue" : "Depuis le"}</th><th>Travaux</th><th>Lieu</th><th>Entreprise ou service</th><th>Statut</th></tr></thead><tbody>${l.map(t => `<tr><td>${esc(f ? fmtISO(t.datePrevue) + (t.dateFin && t.dateFin !== t.datePrevue ? " au " + fmtISO(t.dateFin) : "") + (t.h ? ", " + horaire(t) : "") : fmtD(t.createdAt))}</td><td><b>${esc(t.sub)}</b>${t.solution ? `<br><small>${esc(t.solution)}</small>` : ""}</td><td>${esc(placeOf(t) || "—")}</td><td>${esc(t.presta || t.assign || "À préciser")}</td><td>${esc(STA[t.statut]?.nom || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="e">Aucun.</p>`;
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Talos · Travaux de l'Hôtel de Ville</title><style>body{font-family:Lato,Arial,sans-serif;color:#0f1b2d;margin:28px}header{display:flex;align-items:center;gap:18px;border-bottom:3px solid #0F70B7;padding-bottom:12px}header img{height:46px}h1{font-size:22px;margin:18px 0 4px}h2{font-size:16px;margin:22px 0 8px;color:#0F70B7}table{width:100%;border-collapse:collapse;font-size:13px}th{background:#0b2540;color:#fff;text-align:left;padding:7px}td{padding:7px;border-bottom:1px solid #dde3ea;vertical-align:top}small{color:#64748b}.e{color:#64748b}footer{margin-top:24px;font-size:11px;color:#64748b}@media print{body{margin:12mm}}</style></head><body><header><img src="${logo}" alt=""><img src="${tl}" alt="Talos"></header><h1>Travaux de l'Hôtel de Ville</h1><div>État au ${fmtD(d)}</div><h2>Travaux programmés (${p.length})</h2>${tb(p, true)}<h2>En attente de programmation (${w.length})</h2>${tb(w, false)}<footer>Ville de Clichy-la-Garenne · Service accueil et citoyenneté</footer></body></html>`;
   await offer(`travaux-hdv-${isoDay(d)}.html`, html, "Tableau");
 }
@@ -571,7 +572,8 @@ function scrollStep() {
   }
   if (!SCR.size || S.view !== "mur") { clearInterval(scrRaf); scrRaf = 0; }
 }
-const finisMur = ok => all().filter(t => ["resolu", "clos"].includes(t.statut) && !isEvt(t) && ok(t) && (t.resolvedAt || t.updatedAt) >= Date.now() - 7 * 864e5).sort((x, y) => (y.resolvedAt || y.updatedAt) - (x.resolvedAt || x.updatedAt)).slice(0, 5);
+const finisMur = ok => all().filter(t => ["resolu", "clos"].includes(t.statut) && !isEvt(t) && ok(t) && (t.resolvedAt || t.updatedAt) >= Date.now() - 7 * 864e5).sort((x, y) => (y.resolvedAt || y.updatedAt) - (x.resolvedAt || x.updatedAt)).slice(0, 3);
+const fait = t => `<div class="w-fait"><span aria-hidden="true">✅</span><b>${esc(t.sub)}</b><small>${esc(finiLe(t))}</small></div>`;
 const finiLe = t => { const d = new Date(t.resolvedAt || t.updatedAt), j = isoDay(d), h = `${pad(d.getHours())}h${pad(d.getMinutes())}`; return "Terminé " + (j === isoDay(new Date()) ? "aujourd'hui" : j === isoDay(new Date(Date.now() - 864e5)) ? "hier" : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })) + " à " + h; };
 function renderMur() {
   const now = Date.now(), a = all(), o = a.filter(t => OPEN.has(t.statut) && !isTrx(t) && !isEvt(t)), d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -579,7 +581,7 @@ function renderMur() {
   $("m-crit").innerHTML = crit.length ? `<div class="w-alert"><i class="ti ti-alert-triangle"></i><div>${crit.length > 1 ? crit.length + " ALERTES CRITIQUES" : "ALERTE CRITIQUE"} · ${esc(crit[0].sub)} <span>· ${esc(lieu(crit[0]) || "lieu à préciser")} · depuis ${dur(now - crit[0].createdAt)} · ${crit[0].assign ? esc(crit[0].assign) : "non attribuée"}</span></div></div>` : "";
   const k = [["alert-triangle", o.filter(t => t.urg === 1).length, "Critiques", "c1"], ["flame", o.filter(t => t.urg === 2).length, "Urgents", "c2"], ["hourglass", o.filter(t => t.statut === "attente").length, "En attente", "c3"], ["bell-ringing", o.filter(t => t.statut === "nouveau").length, "À prendre en charge", "c4"], ["tool", o.filter(t => t.statut === "pris" || t.statut === "cours").length, "En intervention", "c5"]];
   $("m-kpi").innerHTML = k.map(([i, v, l, c]) => `<div class="w-kpi ${c}"><span><i class="ti ti-${i}"></i>${l}</span><b>${v}</b></div>`).join("");
-  const card = t => { if (!OPEN.has(t.statut)) return `<div class="w-card fini"><span class="ic"><i class="ti ti-circle-check"></i></span><b>${esc(t.sub)}</b><span class="age">Terminé</span><div class="loc"><i class="ti ti-map-pin"></i> ${esc(lieu(t) || "Lieu à préciser")}</div><div class="ft"><span>${esc(finiLe(t))}</span>${t.assign ? `<span><i class="ti ti-user"></i> ${esc(t.assign)}</span>` : ""}</div></div>`; const s = slaInfo(t, now); return `<div class="w-card u${t.urg} ${t.urg === 1 && t.statut === "nouveau" ? "blink" : ""}"><span class="ic"><i class="ti ti-${ICO[t.cat] || "dots"}"></i></span><b>${isNew(t, now) ? '<span class="bdg n">NOUVEAU</span>' : ""}${isLate(t, now) ? '<span class="bdg r">EN RETARD</span>' : ""}${t.source === "qr" ? '<span class="bdg q">QR</span>' : ""}${esc(t.sub)}</b><span class="age">${dur(now - t.createdAt)}</span><div class="loc"><i class="ti ti-map-pin"></i> ${esc(lieu(t) || "Lieu à préciser")}</div><div class="ft">${t.assign ? `<span><i class="ti ti-user"></i> ${esc(t.assign)}</span>` : `<span>${esc(URG[t.urg].nom)}</span>`}${s.hold ? `<span>${esc(STA[t.statut].nom)}</span>` : `<div class="sla ${s.cls}"><i style="width:${s.pct}%"></i></div><span>${esc(s.txt)}</span>`}</div></div>`; };
+  const card = t => { if (!OPEN.has(t.statut)) return fait(t); const s = slaInfo(t, now); return `<div class="w-card u${t.urg} ${t.urg === 1 && t.statut === "nouveau" ? "blink" : ""}"><span class="ic"><i class="ti ti-${ICO[t.cat] || "dots"}"></i></span><b>${isNew(t, now) ? '<span class="bdg n">NOUVEAU</span>' : ""}${isLate(t, now) ? '<span class="bdg r">EN RETARD</span>' : ""}${t.source === "qr" ? '<span class="bdg q">QR</span>' : ""}${esc(t.sub)}</b><span class="age">${dur(now - t.createdAt)}</span><div class="loc"><i class="ti ti-map-pin"></i> ${esc(lieu(t) || "Lieu à préciser")}</div><div class="ft">${t.assign ? `<span><i class="ti ti-user"></i> ${esc(t.assign)}</span>` : `<span>${esc(URG[t.urg].nom)}</span>`}${s.hold ? `<span>${esc(STA[t.statut].nom)}</span>` : `<div class="sla ${s.cls}"><i style="width:${s.pct}%"></i></div><span>${esc(s.txt)}</span>`}</div></div>`; };
   const cols = [o.filter(t => t.statut === "nouveau"), o.filter(t => t.statut !== "nouveau")];
   cols.forEach((l, i) => { $("m-n" + (i + 1)).textContent = l.length; fitList($("m-c" + (i + 1)), l.sort(sortPrio).concat(i ? finisMur(t => !isTrx(t)) : []), card); });
   const fl = [...FLOORS, ...new Set(o.map(t => t.niveau).filter(n => n && !FLOORS.includes(n)))];
@@ -899,7 +901,7 @@ $("rg-j").addEventListener("change", async () => { const j = +$("rg-j").value; t
 const hAff = h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ""); return m ? +m[1] + "h" + (m[2] === "00" ? "" : m[2]) : ""; };
 const jourLong = s => dISO(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ");
 const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
-const agTrx = () => all().filter(t => isTrx(t) && t.datePrevue && OPEN.has(t.statut)).map(t => ({ id: t.ref, trx: true, type: "travaux", t: t.sub, d: t.datePrevue, df: t.dateFin && t.dateFin > t.datePrevue ? t.dateFin : t.datePrevue, lieu: placeOf(t), qui: t.presta || "" }));
+const agTrx = () => all().filter(t => isTrx(t) && t.datePrevue && OPEN.has(t.statut)).map(t => ({ id: t.ref, trx: true, type: "travaux", t: t.sub, d: t.datePrevue, df: t.dateFin && t.dateFin > t.datePrevue ? t.dateFin : t.datePrevue, lieu: placeOf(t), qui: t.presta || "", h: t.h || "", hf: t.hf || "" }));
 const natOf = e => e.trx ? "travaux" : agType(e);
 const NATS = { ...Object.fromEntries(Object.entries(AGT).map(([k, v]) => [k, v[0]])), travaux: "Travaux" };
 const titreDe = e => { const m = natOf(e) === "mariage" && e.t.match(/^mariage\s+(?:de\s+|d['’]\s*)?(?=(?:M\.|Mme|Mlle|MM\.|Monsieur|Madame)\s)(.+)$/i); return m ? m[1].replace(/ et de (?=(?:M\.|Mme|Mlle|Monsieur|Madame)\s)/i, " et ") : e.t; };
@@ -909,13 +911,14 @@ const comsDe = id => S.com.filter(c => c.res === "g-" + id).sort((a, b) => a.t -
 const comNonLus = () => S.com.filter(c => !c.vu).sort((a, b) => a.t - b.t);
 const comEvt = c => c.res?.startsWith("g-") ? S.a.get(c.res.slice(2)) : null;
 const agOuvre = e => e.ext ? "" : e.trx ? `data-tx-edit="${esc(e.id)}"` : `data-ag-open="${esc(e.id)}"`;
-const agTri = (a, b) => (a.trx - b.trx) || agLong(a) - agLong(b) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
+const agTri = (a, b) => ((a.trx && (agLong(a) || !a.h)) - (b.trx && (agLong(b) || !b.h))) || agLong(a) - agLong(b) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
 const agTout = () => [...agAll().map(e => ({ ...e, trx: false })), ...(S.accExt || []).map(e => ({ ...e, salle: e.s, ext: true, trx: false, type: "salle" })), ...agTrx()];
 function agLigne(e, s) {
   const long = agLong(e), n = e.trx || e.ext ? [] : comsDe(e.id), nv = n.some(c => !c.vu);
-  const quand = long ? `<small>${s === e.df ? "dernier jour" : "jusqu'au " + (e.df.slice(0, 7) === s.slice(0, 7) ? +e.df.slice(8) : dISO(e.df).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er "))}</small>` : e.h ? `<b>${hAff(e.h)}</b>${e.hf ? `<small>à ${hAff(e.hf)}</small>` : ""}` : "<small>journée</small>";
+  const fin = !long ? "" : `${s === e.df ? "dernier jour" : "jusqu'au " + (e.df.slice(0, 7) === s.slice(0, 7) ? +e.df.slice(8) : dISO(e.df).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er "))}`;
+  const quand = e.h ? `<b>${hAff(e.h)}</b>${e.hf ? `<small>à ${hAff(e.hf)}</small>` : ""}` : `<small${e.trx ? ' class="mq"' : ""}>${e.trx ? "horaire à préciser" : "journée"}</small>`;
   const ou = e.trx ? [e.lieu, e.qui ? `<b>${esc(e.qui)}</b>` : `<span class="mq">entreprise à préciser</span>`].map((x, i) => i ? x : esc(x)).filter(Boolean).join(" · ") : esc(agPlace(e));
-  return `<button type="button" class="jl" ${agOuvre(e)}><span class="jt">${quand}</span>${puce(e)}<span class="jx"><strong>${esc(titreDe(e))}</strong>${ou ? `<span>${ou}</span>` : ""}</span><span class="jm">${n.length ? `<em class="${nv ? "nv" : ""}"><i class="ti ti-message"></i>${n.length}<span> message${n.length > 1 ? "s" : ""}</span></em>` : ""}${e.trx || e.acc || e.ext ? '<i class="ti ti-eye" title="Visible par l\'accueil"></i>' : ""}</span></button>`;
+  return `<button type="button" class="jl" ${agOuvre(e)}><span class="jt">${quand}</span>${puce(e)}<span class="jx"><strong>${esc(titreDe(e))}</strong>${ou || fin ? `<span>${[ou, fin].filter(Boolean).join(" · ")}</span>` : ""}</span><span class="jm">${n.length ? `<em class="${nv ? "nv" : ""}"><i class="ti ti-message"></i>${n.length}<span> message${n.length > 1 ? "s" : ""}</span></em>` : ""}${e.trx || e.acc || e.ext ? '<i class="ti ti-eye" title="Visible par l\'accueil"></i>' : ""}</span></button>`;
 }
 const jourTitre = s => { const td = today(), dem = addDays(td, 1); return s === td ? `<b>Aujourd'hui</b> ${jourLong(s)}` : s === dem ? `<b>Demain</b> ${jourLong(s)}` : `<b>${maj(jourLong(s))}</b>${s.slice(0, 4) !== td.slice(0, 4) && s.slice(5, 7) > "02" ? " " + s.slice(0, 4) : ""}`; };
 const deFond = (e, s) => !e.trx && agLong(e) && s > today() && s !== e.d && s !== e.df;
@@ -927,7 +930,7 @@ function agJours(L, de, max) {
   return r;
 }
 function agChip(e, mini) {
-  return `<button type="button" class="agc${mini ? " mini" : ""}" ${agOuvre(e)} style="--c:var(--n-${natOf(e)})" title="${esc(NATS[natOf(e)] + " · " + e.t + (agPlace(e) ? " · " + agPlace(e) : ""))}">${mini ? "" : puce(e)}<span class="tm">${esc(agLong(e) ? "" : hAff(e.h) + (e.h && e.hf && !mini ? " à " + hAff(e.hf) : ""))}</span><b>${esc(titreDe(e))}</b>${!mini && agPlace(e) ? `<small>${esc(agPlace(e))}</small>` : ""}</button>`;
+  return `<button type="button" class="agc${mini ? " mini" : ""}" ${agOuvre(e)} style="--c:var(--n-${natOf(e)})" title="${esc(NATS[natOf(e)] + " · " + e.t + (agPlace(e) ? " · " + agPlace(e) : ""))}">${mini ? "" : puce(e)}<span class="tm">${esc(e.h ? hAff(e.h) + (e.hf ? (mini ? "-" : " à ") + hAff(e.hf) : "") : "")}</span><b>${esc(titreDe(e))}</b>${!mini && agPlace(e) ? `<small>${esc(agPlace(e))}</small>` : ""}</button>`;
 }
 function renderMessages() {
   const l = comNonLus(); $("cnt-com").hidden = !l.length; $("cnt-com").textContent = l.length;
@@ -977,7 +980,7 @@ const AJ = { tableau: ["Ajouter", () => $("aj-dlg").showModal()], agenda: ["Ajou
 function pretForm(o) { $("pr-card").hidden = !o; if (o) { $("pr-card").scrollIntoView({ block: "start" }); scrollTo(0, 0); $("pr-mat").focus(); } }
 function menuPage(v) {
   const a = AJ[v]; $("top-new").hidden = !a; if (a) $("top-new").querySelector("span").textContent = a[0];
-  const p = { equipe: "demandes", saisie: "demandes", registre: "travaux" }[v] || v;
+  const p = { equipe: "demandes", saisie: "demandes", registre: "travaux", entreprises: "travaux" }[v] || v;
   document.querySelectorAll(".side a").forEach(x => x.getAttribute("href") === "#" + p ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   document.querySelectorAll(".vt a").forEach(x => x.toggleAttribute("aria-current", x.getAttribute("href") === "#" + v));
   if (matchMedia("(max-width:960px)").matches) $("nav-plus").open = false; else if ($("nav-plus").querySelector(".bas a:not(.tel)[aria-current]")) $("nav-plus").open = true;
@@ -1001,6 +1004,60 @@ document.addEventListener("click", e => {
   else if (b.id === "agf-trx") { const d = $("agf-d").value, t = $("agf-t").value; $("ag-dlg").close(); txOpen(); $("txf-d").value = d; $("txf-t").value = t; }
 });
 $("ag-q").addEventListener("input", renderAgenda); $("ag-nat").addEventListener("change", () => { S.agNat = $("ag-nat").value; renderAgenda(); });
+function propose(inp, cherche, choisi) {
+  const box = document.createElement("div"); box.className = "sug"; box.hidden = true; box.id = (inp.id || inp.name) + "-sug"; box.setAttribute("role", "listbox"); inp.after(box); inp.parentElement.classList.add("sugw");
+  inp.setAttribute("role", "combobox"); inp.setAttribute("aria-controls", box.id); inp.setAttribute("aria-expanded", "false"); let sel = -1, L = [];
+  const ferme = () => { box.hidden = true; sel = -1; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); };
+  const dessine = () => { box.innerHTML = L.map((e, i) => `<div role="option" id="${box.id}-${i}" data-i="${i}" aria-selected="${i === sel}"><b>${esc(e.nom)}</b>${e.info ? `<small>${esc(e.info)}</small>` : ""}</div>`).join(""); box.hidden = !L.length; inp.setAttribute("aria-expanded", String(!!L.length)); if (sel >= 0) { inp.setAttribute("aria-activedescendant", `${box.id}-${sel}`); box.children[sel].scrollIntoView({ block: "nearest" }); } else inp.removeAttribute("aria-activedescendant"); };
+  const ouvre = () => { L = cherche(inp.value.trim()); if (L.length === 1 && L[0].nom === inp.value.trim()) L = []; sel = -1; dessine(); };
+  const prend = i => { inp.value = L[i].nom; ferme(); choisi?.(); };
+  inp.addEventListener("focus", ouvre); inp.addEventListener("click", () => box.hidden && ouvre()); inp.addEventListener("input", () => { ouvre(); choisi?.(); }); inp.addEventListener("blur", ferme);
+  inp.addEventListener("keydown", ev => { if (box.hidden) { if (ev.key === "ArrowDown") { ev.preventDefault(); ouvre(); } return; }
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); sel = (sel + (ev.key === "ArrowDown" ? 1 : sel < 0 ? 0 : -1) + L.length) % L.length; dessine(); }
+    else if (ev.key === "Enter" && sel >= 0) { ev.preventDefault(); prend(sel); } else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); ferme(); } });
+  box.addEventListener("mousedown", ev => { ev.preventDefault(); const o = ev.target.closest("[data-i]"); if (o) prend(+o.dataset.i); });
+}
+const entNom = s => String(s || "").replace(/\([^)]*(\)|$)/g, "").replace(/[\s,;:·–-]*(?:(?<![\p{L}\d])(?:devis|facture|bon de commande|mails?|courriels?|t[ée]l)(?![\p{L}\d])|\d[\d\s.,]*\s*(?:€|euros?)).*$/iu, "").replace(/\s+/g, " ").replace(/^[\s,;:·–-]+|[\s,;:·–-]+$/g, "");
+const entCle = s => { const m = norm(entNom(s)).split(/[^a-z0-9]+/).filter(Boolean), c = m.filter(x => !["sas", "sasu", "sarl", "eurl", "sa", "ets", "etablissements", "societe", "entreprise"].includes(x)); return (c.length ? c : m).join(" "); };
+function entProche(a, b) {
+  if (a === b) return true; if (Math.min(a.length, b.length) < 9 || Math.abs(a.length - b.length) > 1 || /\d/.test(a + b)) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++; let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return Math.max(a.length, b.length) - i - j <= 1;
+}
+function entListe() {
+  const R = [], equipe = new Set([...S.cfg.equipe, ...(S.cfg.annuaire || []).map(x => x[0])].map(norm)), note = (brut, x) => { const nom = entNom(brut), k = entCle(brut); if (!k) return; let e = R.find(r => r.k === k) || R.find(r => entProche(r.k, k)); if (!e) R.push(e = { k, noms: new Map(), l: [] }); const n = e.noms.get(nom) || [0, 0]; e.noms.set(nom, [n[0] + 1, Math.max(n[1], x.t)]); e.l.push(x); };
+  for (const t of all()) { if (t.deleted || isEvt(t)) continue; const brut = entNom(t.presta) ? t.presta : t.assign && !equipe.has(norm(t.assign)) ? t.assign : ""; if (!brut) continue;
+    note(brut, { k: isTrx(t) || isTrxDone(t) ? "travaux" : "signalement", ref: t.ref, t: t.datePrevue ? +dISO(t.datePrevue) : t.createdAt, date: !!t.datePrevue, sub: t.sub, lieu: placeOf(t), st: t.statut, h: t.h, hf: t.hf }); }
+  for (const x of S.reg) note(x.ent, { k: "passage", t: x.a, date: true, sub: x.motif || "Passage à l'accueil", lieu: x.lieu, nom: x.nom });
+  return R.map(e => ({ ...e, nom: [...e.noms].sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1])[0][0], l: e.l.sort((a, b) => b.t - a.t), vu: Math.max(...e.l.map(x => x.t)) })).sort((a, b) => b.vu - a.vu || a.nom.localeCompare(b.nom));
+}
+const entDe = s => { const k = entCle(s); if (!k) return null; const L = entListe(); return L.find(e => e.k === k) || L.find(e => entProche(e.k, k)) || null; };
+const entCompte = e => { const n = q => e.l.filter(x => x.k === q).length, s = n => n > 1 ? "s" : ""; const t = n("travaux"), g = n("signalement"), p = n("passage"); return [t && `${t} travaux`, g && `${g} signalement${s(g)}`, p && `${p} passage${s(p)}`].filter(Boolean).join(" · "); };
+const entLigne = x => { const c = `<span class="ed">${x.date ? esc(fmtD(x.t)) : "sans date"}${x.h ? `<small>${esc(horaire(x))}</small>` : x.k === "passage" ? `<small>${esc(hAff(hhmm(x.t)))}</small>` : ""}</span><span class="ex"><b>${esc(x.sub)}</b><small>${esc([x.lieu, x.nom].filter(Boolean).join(" · "))}</small></span><span class="es">${x.k === "passage" ? "Passage" : esc(STA[x.st]?.nom || "")}</span>`; return x.ref ? `<button type="button" class="el" data-ent-ref="${esc(x.ref)}">${c}</button>` : `<div class="el">${c}</div>`; };
+function renderEntreprises() {
+  const L = entListe(), q = norm($("en-q").value.trim()), r = L.filter(e => !q || norm([...e.noms.keys(), ...e.l.map(x => [x.sub, x.lieu, x.nom].join(" "))].join(" ")).includes(q)), ouv = new Set([...document.querySelectorAll("#en-l details[open]")].map(d => d.dataset.k));
+  $("en-l").innerHTML = r.map(e => `<details class="card en" data-k="${esc(e.k)}"${ouv.has(e.k) || r.length === 1 ? " open" : ""}><summary><b>${esc(e.nom)}</b><span>${esc(entCompte(e))}</span></summary><div class="en-b">${e.l.map(entLigne).join("")}<button type="button" class="btn sec sm" data-ent-new="${esc(e.nom)}"><i class="ti ti-plus"></i>Ajouter des travaux avec cette entreprise</button></div></details>`).join("") || empty("building", q ? "Aucune entreprise ne correspond." : "Aucune entreprise enregistrée pour l'instant.");
+}
+$("v-entreprises").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; if (b.dataset.entRef) { const t = S.t.get(b.dataset.entRef); if (t && isTrx(t) && OPEN.has(t.statut)) txOpen(t.ref); else openTicket(b.dataset.entRef); } else if (b.dataset.entNew) { txOpen(); $("txf-pr").value = b.dataset.entNew; entRappel(); } });
+$("en-q").addEventListener("input", renderEntreprises);
+const entCherche = q => { const T = entListe(); return (q ? T.filter(e => [...e.noms.keys()].some(n => norm(n).includes(q))).sort((a, b) => !norm(a.nom).startsWith(q) - !norm(b.nom).startsWith(q)) : T).slice(0, 7).map(e => ({ nom: e.nom, info: entCompte(e) })); };
+function entRappel() { const e = entDe($("txf-pr").value), l = e ? e.l.filter(x => x.ref !== S.txEdit) : [], d = $("txf-hist"); d.hidden = !l.length; if (l.length) { d.querySelector("summary").textContent = `Déjà venue : ${entCompte({ l })}, voir l'historique`; d.querySelector("div").innerHTML = l.slice(0, 8).map(x => entLigne({ ...x, ref: "" })).join(""); } }
+propose($("txf-pr"), v => entCherche(norm(v)), entRappel);
+const hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const horaire = e => e.h ? hAff(e.h) + (e.hf ? " à " + hAff(e.hf) : "") : "";
+const hPlus = (h, n) => { const m = Math.min(1439, toMin(h) + n); return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+const HOR = {};
+function horaires(p, duree, change) {
+  const h = $(p + "-h"), hf = $(p + "-hf"), box = $(p + "-hc"); const st = HOR[p] = { auto: false, jour: false, maj() { const d = toMin(hf.value) - toMin(h.value); box.querySelectorAll("button").forEach(b => { const c = b.dataset; b.setAttribute("aria-pressed", String(c.jour ? st.jour && !h.value : c.de ? h.value === c.de && hf.value === c.a : !!h.value && !!hf.value && d === +c.min)); }); box.classList.remove("manque"); } };
+  h.addEventListener("input", () => { if (!h.value) { if (st.auto) hf.value = ""; st.maj(); return; } st.jour = false; if (!hf.value || st.auto) { hf.value = hPlus(h.value, st.duree || duree()); st.auto = true; } st.maj(); });
+  hf.addEventListener("input", () => { st.auto = false; st.maj(); });
+  box.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; const c = b.dataset;
+    if (c.jour) { h.value = hf.value = ""; st.jour = true; } else if (c.de) { h.value = c.de; hf.value = c.a; st.jour = st.auto = false; } else { st.duree = +c.min; st.jour = false; if (h.value) { hf.value = hPlus(h.value, st.duree); st.auto = true; } else h.focus(); }
+    st.maj(); change?.(); });
+}
+const horPret = (p, neuf, h) => { const s = HOR[p]; s.auto = false; s.duree = 0; s.jour = !neuf && !h; s.maj(); };
+horaires("agf", () => $("agf").dataset.type === "mariage" ? 30 : 60, () => agCheck());
+horaires("txf", () => 120);
 function agOpen(id, preset) {
   const e = id ? S.a.get(id) : null; if (id && !e) return;
   S.agEdit = e ? id : null; S.agForce = "";
@@ -1011,7 +1068,7 @@ function agOpen(id, preset) {
   $("agf-pd").open = !!(o.org || o.nb || o.log || (e && agTasks(e.id).length)); drawAgComs();
   $("agf").dataset.type = o.type;
   $("agf-t").value = o.t || ""; $("agf-t").placeholder = AG_PH[o.type] || "";
-  $("agf-d").value = o.d || today(); $("agf-h").value = o.h || ""; $("agf-hf").value = o.hf || "";
+  $("agf-d").value = o.d || today(); $("agf-h").value = o.h || ""; $("agf-hf").value = o.hf || ""; horPret("agf", !e, o.h);
   $("agf-multi").checked = !!(o.df && o.df !== o.d); $("agf-df").value = $("agf-multi").checked ? o.df : ""; $("agf-dfw").hidden = !$("agf-multi").checked;
   $("agf-s").value = agPlace(o); $("agf-org").value = o.org || ""; $("agf-nb").value = o.nb || ""; $("agf-n").value = o.n || ""; $("agf-log").value = o.log || ""; $("agf-acc").checked = !!o.acc;
   $("agf-del").hidden = !e; $("agf-del").innerHTML = '<i class="ti ti-trash"></i>Supprimer'; delete $("agf-del").dataset.armed;
@@ -1044,6 +1101,7 @@ async function agSave(ev) {
   ev.preventDefault(); const o = agVal();
   if (!o.t || !o.d) return toast("Indiquez au moins l'intitulé et la date", "alert-triangle");
   if (o.h && o.hf && o.hf <= o.h && o.df === o.d) return toast("L'heure de fin est avant l'heure de début", "alert-triangle");
+  if (!o.h && !HOR.agf.jour) { $("agf-hc").classList.add("manque"); $("agf-h").focus(); return toast("Indiquez l'heure, ou choisissez « Toute la journée »", "alert-triangle"); }
   if (o.acc && !o.salle) { $("agf-s").focus(); return toast("Indiquez la salle pour l'afficher sur l'écran de l'accueil", "alert-triangle"); }
   const c = agCheck(), sig = JSON.stringify([o.salle, o.d, o.df, o.h, o.hf]);
   if (c.length && S.agForce !== sig) { S.agForce = sig; $("agf-save").innerHTML = '<i class="ti ti-alert-triangle"></i>Enregistrer quand même'; return toast("Conflit de salle : vérifiez, puis cliquez à nouveau pour enregistrer quand même", "alert-triangle"); }
@@ -1116,11 +1174,11 @@ function txOpen(ref) {
   $("txf-niv").innerHTML = `<option value="">À préciser</option>` + NIVEAUX.map(n => `<option>${esc(n)}</option>`).join("");
   $("txf-lieu").innerHTML = `<option value="">À préciser</option>` + LIEUX_G.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(x => `<option>${esc(x)}</option>`).join("")}</optgroup>`).join("") + (t?.lieu && !LIEUX.includes(t.lieu) ? `<option>${esc(t.lieu)}</option>` : "");
   $("txf-cat").innerHTML = CATALOGUE.map(x => `<option value="${x.id}">${esc(x.nom)}</option>`).join("");
-  $("txf-t").value = t?.sub || ""; $("txf-d").value = t?.datePrevue || ""; $("txf-df").value = t?.dateFin || "";
+  $("txf-t").value = t?.sub || ""; $("txf-d").value = t?.datePrevue || ""; $("txf-df").value = t?.dateFin || ""; $("txf-h").value = t?.h || ""; $("txf-hf").value = t?.hf || ""; horPret("txf", !t, t?.h);
   $("txf-niv").value = t?.niveau || ""; $("txf-lieu").value = t?.lieu || ""; $("txf-prec").value = t?.prec || ""; $("txf-pr").value = t?.presta || "";
   $("txf-cat").value = t?.cat || "bati"; $("txf-as").value = t?.assign || ""; $("txf-cout").value = t?.cout ?? ""; $("txf-desc").value = t?.desc || ""; $("txf-accn").value = t?.accn || "";
   $("txf-del").hidden = $("txf-full").hidden = !t; $("txf-del").innerHTML = '<i class="ti ti-trash"></i>Supprimer'; delete $("txf-del").dataset.armed;
-  $("txf-meta").textContent = t ? `${t.ref} · enregistré le ${fmtD(t.createdAt)}${t.nom ? " par " + t.nom : ""}` : "";
+  $("txf-meta").textContent = t ? `${t.ref} · enregistré le ${fmtD(t.createdAt)}${t.nom ? " par " + t.nom : ""}` : ""; $("txf-hist").open = false; entRappel();
   if (!$("tx-dlg").open) $("tx-dlg").showModal(); setTimeout(() => $("txf-t").focus(), 30);
 }
 async function txSave(ev) {
@@ -1128,13 +1186,15 @@ async function txSave(ev) {
   const sub = v("txf-t").replace(/\s+/g, " "); if (!sub) return toast("Indiquez les travaux", "alert-triangle");
   const d = v("txf-d"), df = d && v("txf-df") > d ? v("txf-df") : "";
   if (!d && v("txf-df")) return toast("Indiquez d'abord la date de début", "alert-triangle");
+  const hd = v("txf-h"), hf = hd ? v("txf-hf") : ""; if (hd && hf && hf <= hd) return toast("L'heure de fin est avant l'heure de début", "alert-triangle");
   const as = cleanName(v("txf-as")), cout = v("txf-cout") === "" ? null : +v("txf-cout");
-  const f = { sub, datePrevue: d || null, dateFin: df || null, niveau: v("txf-niv"), lieu: v("txf-lieu"), prec: v("txf-prec"), presta: v("txf-pr"), cat: v("txf-cat") || "bati", assign: as, cout, desc: v("txf-desc"), accn: v("txf-accn") };
+  const f = { sub, datePrevue: d || null, dateFin: df || null, niveau: v("txf-niv"), lieu: v("txf-lieu"), prec: v("txf-prec"), presta: v("txf-pr"), cat: v("txf-cat") || "bati", assign: as, cout, desc: v("txf-desc"), accn: v("txf-accn"), h: hd, hf };
   const t = S.txEdit ? S.t.get(S.txEdit) : null, now = Date.now();
   try {
     if (t) {
       const j = [];
       if ((f.datePrevue || "") !== (t.datePrevue || "")) j.push(jr(f.datePrevue ? (t.datePrevue ? `Reporté du ${fmtISO(t.datePrevue)} au ${fmtISO(f.datePrevue)}` : `Programmé le ${fmtISO(f.datePrevue)}`) : "Date retirée : en attente de programmation"));
+      if (hd !== (t.h || "") || hf !== (t.hf || "")) j.push(jr(hd ? "Horaire : " + horaire({ h: hd, hf }) : "Horaire retiré"));
       if (as !== (t.assign || "")) j.push(jr(as ? `Suivi par ${as}` : "Suivi retiré"));
       const p = {}; for (const k in f) if ((f[k] ?? "") !== (t[k] ?? "")) p[k] = f[k];
       if (!Object.keys(p).length) { $("tx-dlg").close(); return; }
@@ -1299,7 +1359,7 @@ function renderAgWall() {
   const up = A.filter(e => e.d > td).sort(agSort)[0];
   if (t1.length) fitList($("m-ag1"), t1, e => row(e, true));
   else { SCR.delete("m-ag1"); $("m-ag1").innerHTML = `<div class="ag-empty"><i class="ti ti-calendar-check"></i><b>Aucun rendez-vous aujourd'hui</b>${up ? `<span>Prochain : ${esc(dISO(up.d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}${up.h ? " à " + esc(up.h) : ""}<br>${esc(up.t)}</span>` : ""}</div>`; }
-  $("m-ag-run").innerHTML = run.length ? `<h4>Aussi en ce moment</h4>` + run.map(e => `<div><i class="ti ti-calendar-time"></i><span><b>${esc(e.t)}</b>${e.lieu ? " · " + esc(e.lieu) : ""}</span><em>jusqu'au ${esc(fmtL(e.df))}</em></div>`).join("") : "";
+  $("m-ag-run").innerHTML = run.length ? `<h4>Aussi en ce moment</h4>` + run.map(e => `<div><i class="ti ti-calendar-time"></i><span><b>${esc(e.t)}</b>${e.lieu ? " · " + esc(e.lieu) : ""}</span><em>${e.h ? esc(horaire(e)) + ", " : ""}jusqu'au ${esc(fmtL(e.df))}</em></div>`).join("") : "";
   $("m-ag-run").hidden = !run.length;
   const a3 = []; let c = 0;
   for (let i = 1; i <= 14 && c < 30; i++) { const s = isoDay(new Date(Date.now() + i * 864e5)), l = A.filter(e => e.d === s).sort(agSort); if (l.length) { a3.push({ hdr: (i === 1 ? "Demain · " : "") + dISO(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) }, ...l); c += l.length; } }
@@ -1325,9 +1385,9 @@ function renderTxWall() {
   const [p, w] = trxLists(), td = isoDay(new Date());
   $("m-tx1-n").textContent = p.length; $("m-tx2-n").textContent = w.length;
   const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-  const card = t => { if (!OPEN.has(t.statut)) return `<div class="w-tx fini"><div class="dt"><i class="ti ti-circle-check"></i></div><div class="tx"><b>${esc(t.sub)}</b><span><i class="ti ti-map-pin"></i>${esc(placeOf(t) || "Lieu à préciser")}</span><em>${esc(finiLe(t))}</em>${t.presta || t.assign ? `<small>${esc(t.presta || t.assign)}</small>` : ""}</div></div>`; const d = dISO(t.datePrevue), f = t.dateFin && t.dateFin !== t.datePrevue ? dISO(t.dateFin) : null, now = t.datePrevue <= td && (t.dateFin || t.datePrevue) >= td;
+  const card = t => { if (!OPEN.has(t.statut)) return fait(t); const d = dISO(t.datePrevue), f = t.dateFin && t.dateFin !== t.datePrevue ? dISO(t.dateFin) : null, now = t.datePrevue <= td && (t.dateFin || t.datePrevue) >= td;
     const dd = f ? (f.getMonth() === d.getMonth() ? `${d.getDate()}–${f.getDate()}` : `${d.getDate()} ${MO[d.getMonth()]} – ${f.getDate()}`) : String(d.getDate());
-    return `<div class="w-tx${now ? " now" : ""}"><div class="dt"><b>${dd}</b><span>${MO[(f || d).getMonth()]} ${(f || d).getFullYear()}</span></div><div class="tx"><b>${esc(t.sub)}</b><span><i class="ti ti-map-pin"></i>${esc(placeOf(t) || "Lieu à préciser")}</span>${now ? `<em>En cours</em>` : ""}${t.presta || t.assign ? `<small>${esc(t.presta || t.assign)}</small>` : ""}</div></div>`; };
+    return `<div class="w-tx${now ? " now" : ""}"><div class="dt"><b>${dd}</b><span>${MO[(f || d).getMonth()]} ${(f || d).getFullYear()}</span></div><div class="tx"><b>${esc(t.sub)}</b><span><i class="ti ti-map-pin"></i>${esc([horaire(t), placeOf(t) || "Lieu à préciser"].filter(Boolean).join(" · "))}</span>${now ? `<em>En cours</em>` : ""}${t.presta || t.assign ? `<small>${esc(t.presta || t.assign)}</small>` : ""}</div></div>`; };
   wFill("m-tx1", p.concat(finisMur(isTrx)), card, "Aucun travail daté", "calendar");
   wFill("m-tx2", w, t => `<div class="w-tx wait"><div class="dt"><i class="ti ti-hourglass"></i></div><div class="tx"><b>${esc(t.sub)}</b><span><i class="ti ti-map-pin"></i>${esc(placeOf(t) || "Lieu à préciser")}</span>${t.presta || t.assign ? `<small>${esc(t.presta || t.assign)}</small>` : ""}</div></div>`, "Tout est programmé", "circle-check");
 }
@@ -1397,7 +1457,7 @@ async function connect() {
   for (const [col, map] of [["mat", S.m], ["pret", S.p], ["agd", S.a], ["dem", S.dm]]) S.db.collection(col).onSnapshot(s => { if (col === "agd" && !s.metadata?.fromCache) S.agLoaded = true; for (const ch of s.docChanges()) ch.type === "removed" ? map.delete(ch.doc.id) : map.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id }); renderAll(); }, () => {});
   const maj2 = () => { renderMessages(); if ($("ag-dlg").open) drawAgComs(); else if (["agenda", "tableau"].includes(S.view)) render(); };
   S.db.collection("com").onSnapshot(s => { S.com = s.docs.map(d => ({ ...d.data(), id: d.id })); maj2(); }, () => {});
-  S.db.collection("reg").onSnapshot(s => { S.reg = s.docs.map(d => ({ ...d.data(), id: d.id })); if (["registre", "tableau"].includes(S.view)) render(); }, () => {});
+  S.db.collection("reg").onSnapshot(s => { S.reg = s.docs.map(d => ({ ...d.data(), id: d.id })); if (["registre", "tableau", "entreprises"].includes(S.view)) render(); }, () => {});
   S.db.doc("config/registre").onSnapshot(d => { S.regCfg = d.data() || {}; if (S.view === "registre") render(); }, () => {});
   S.db.collection("res").onSnapshot(s => { S.accExt = s.docs.filter(d => !d.id.startsWith("g-")).map(d => { const x = d.data(); return { id: "x-" + d.id, t: x.t || "", s: x.s || "", d: x.d || "", h: x.h || "", hf: x.hf || "", df: x.df || "" }; }).filter(x => x.t && x.d); maj2(); }, () => {});
   S.db.doc("config/agenda").onSnapshot(s => { S.agMeta = s.exists ? s.data() : {}; renderAll(); }, () => {});
