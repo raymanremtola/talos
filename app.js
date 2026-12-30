@@ -1058,6 +1058,27 @@ function horaires(p, duree, change) {
 const horPret = (p, neuf, h) => { const s = HOR[p]; s.auto = false; s.duree = 0; s.jour = !neuf && !h; s.maj(); };
 horaires("agf", () => $("agf").dataset.type === "mariage" ? 30 : 60, () => agCheck());
 horaires("txf", () => 120);
+function sallesDe(lieu) {
+  let t = norm(lieu).replace(/’/g, "'"); const r = [], si = (x, n) => x.test(t) && r.push(SALLES[n]);
+  if (/attente/.test(t)) { r.push(SALLES[1]); t = t.replace(/(salle )?d.attente( des? mariages?)?/g, ""); }
+  si(/salle (des? )?mariages?/, 0); si(/salle (du )?conseil/, 2); si(/salle (des? )?commissions?/, 3); si(/salle (des? )?reunions?/, 4); si(/maquette/, 5); si(/salons? d.honneur|tous les salons/, 6); si(/salons de l|tous les salons|^ *(les )?salons *$/, 7); si(/^ *accueil *$/, 8);
+  return r;
+}
+function renderSallesWall() {
+  const n = new Date(), td = today(), hm = pad(n.getHours()) + ":" + pad(n.getMinutes()), J = s => dISO(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const A = agAll().map(e => ({ ...e, S: sallesDe(e.salle || e.lieu) })).filter(e => e.S.length).sort(agSort), now = e => e.h && e.h <= hm && e.hf > hm, past = e => e.hf && e.hf <= hm;
+  const row = (e, big, jour) => { const g = jour && now(e), p = jour && past(e), v = e.acc !== false, l = agLong(e);
+    return `<div class="agr${big ? " big" : ""}${g ? " now" : ""}${p ? " past" : ""}"><div class="agt">${esc(hAff(e.h) || "Journée")}${e.h && e.hf ? `<small>à ${esc(hAff(e.hf))}</small>` : ""}</div>${v ? puce({ ...e, trx: false }) : '<span class="nat">Occupée</span>'}<div class="agx">${g ? '<em class="tag g">En ce moment</em>' : ""}<b>${esc(e.S.join(", "))}</b>${v || l ? `<span>${esc([v && titreDe(e), l && "jusqu'au " + dISO(e.df).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })].filter(Boolean).join(" · "))}</span>` : ""}</div></div>`; };
+  const t = A.filter(e => e.d <= td && (e.df || e.d) >= td).sort((x, y) => past(x) - past(y) || agLong(x) - agLong(y) || (x.h || "").localeCompare(y.h || ""));
+  $("m-sa1-t").textContent = "Aujourd'hui · " + J(td); $("m-sa1-n").textContent = t.length;
+  wFill("m-sa1", t, e => row(e, true, true), "Aucune salle réservée aujourd'hui", "door");
+  const libres = SALLES.slice(0, 8).filter(s => !t.some(e => e.S.includes(s)));
+  $("m-sa-l").innerHTML = libres.length ? `<h4>Libres toute la journée</h4><p>${libres.map(esc).join(" · ")}</p>` : ""; $("m-sa-l").hidden = !libres.length;
+  const fin = isoDay(new Date(Date.now() + 14 * 864e5)), L = []; let der = "", c = 0;
+  for (const e of A.filter(e => e.d > td && e.d <= fin)) { if (e.d !== der) L.push({ hdr: J(der = e.d) }); L.push(e); c++; }
+  $("m-sa2-n").textContent = c;
+  wFill("m-sa2", L, e => e.hdr ? `<div class="agd">${esc(e.hdr)}</div>` : row(e), "Aucune réservation dans les 2 semaines", "calendar-check");
+}
 function agOpen(id, preset) {
   const e = id ? S.a.get(id) : null; if (id && !e) return;
   S.agEdit = e ? id : null; S.agForce = "";
@@ -1332,14 +1353,14 @@ async function demRefuse(id) {
   const m = (document.getElementById("dmr-" + id)?.value || "").trim().slice(0, 200);
   try { await demStore({ ...x, statut: "refusee", motif: m, by: me(), decidedAt: Date.now() }); toast("Demande refusée"); } catch {}
 }
-const ROT_MS = 10000, PAGES = [["alert-triangle", "Signalements"], ["calendar-event", "Agenda"], ["package-export", "Matériel prêté"], ["calendar-check", "Travaux"]];
-function renderPills() { $("m-pages").innerHTML = PAGES.map(([i, n], k) => `<button type="button" data-pg="${k + 1}" class="${S.page === k + 1 ? "on" : ""}" aria-pressed="${S.page === k + 1}"><i class="ti ti-${i}"></i>${n}${S.page === k + 1 ? '<i class="bar"></i>' : ""}</button>`).join(""); }
+const ROT_MS = 10000, PAGES = [["alert-triangle", "Signalements"], ["calendar-event", "Agenda"], ["package-export", "Matériel prêté"], ["calendar-check", "Travaux"], ["door", "Salles"]], SUITE = [1, 2, 5, 3, 4];
+function renderPills() { $("m-pages").innerHTML = SUITE.map(p => [...PAGES[p - 1], p - 1]).map(([i, n, k]) => `<button type="button" data-pg="${k + 1}" class="${S.page === k + 1 ? "on" : ""}" aria-pressed="${S.page === k + 1}"><i class="ti ti-${i}"></i>${n}${S.page === k + 1 ? '<i class="bar"></i>' : ""}</button>`).join(""); }
 function renderWall() {
   const w = $("mur"); if (w.dataset.page !== String(S.page)) { w.dataset.page = S.page; renderPills(); }
   renderMur();
-  if (S.page === 2) renderAgWall(); else if (S.page === 3) renderMatWall(); else if (S.page === 4) renderTxWall();
+  if (S.page === 2) renderAgWall(); else if (S.page === 3) renderMatWall(); else if (S.page === 4) renderTxWall(); else if (S.page === 5) renderSallesWall();
 }
-function rot() { clearTimeout(S.rotT); S.rotT = setTimeout(() => { if (S.view === "mur" && !$("dlg").open) { S.page = S.page % PAGES.length + 1; renderWall(); } rot(); }, ROT_MS); }
+function rot() { clearTimeout(S.rotT); S.rotT = setTimeout(() => { if (S.view === "mur" && !$("dlg").open) { S.page = SUITE[(SUITE.indexOf(S.page) + 1) % SUITE.length]; renderWall(); } rot(); }, ROT_MS); }
 function wFill(id, items, card, none, ico) {
   const el = $(id); if (items.length) return fitList(el, items, card);
   SCR.delete(id); el.innerHTML = `<div class="w-none"><i class="ti ti-${ico}"></i>${none}</div>`;

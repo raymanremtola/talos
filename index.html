@@ -566,6 +566,8 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
 @media(min-width:1101px){.wall .w-pages,.wall .w-time,.wall .w-ctl{flex:none}.wall .w-head{gap:14px}.wall .w-head img.w-tl+div{min-width:0}.wall .w-head .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wall .w-head .live{display:inline-flex;margin-inline-end:10px;vertical-align:middle}.wall .w-pages{gap:5px}.wall .w-pages button{padding-inline:9px}.wall .live{flex:none}.wall .w-date{white-space:nowrap}.wall .w-ctl button,.wall .w-ctl a{font-size:0;gap:0;padding:0;width:40px;justify-content:center}.wall .w-ctl .ti{font-size:19px}}
 /* terminé depuis moins de 7 jours : une petite ligne */
 .wall .w-fait{display:flex;gap:8px;align-items:baseline;padding:2px 6px;font-size:clamp(12px,.85vw,15px);color:#d5e4f2;min-width:0}.wall .w-fait b{font-weight:400;font-size:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.wall .w-fait small{font-size:inherit;white-space:nowrap;opacity:.85;margin-left:auto}
+/* vue Salles : même présentation que la vue Agenda */
+.wall[data-page="5"] #m-p5{display:grid}.wall[data-page="5"]>#m-kpi,.wall[data-page="5"]>.w-body{display:none}.wall .ag-run p{margin:0;color:#fff;font-size:clamp(14px,1.05vw,18px);line-height:1.45}
 </style>
 </head>
 <body>
@@ -864,6 +866,13 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
     <div class="ag-body">
       <div class="w-col ag-today"><h3><i class="ti ti-sun"></i><span id="m-ag1-t">Aujourd'hui</span><em id="m-ag1-n">0</em></h3><div class="w-list" id="m-ag1"></div><div class="ag-run" id="m-ag-run" hidden></div></div>
       <div class="w-col"><h3><i class="ti ti-calendar-week"></i>À venir · 2 semaines<em id="m-ag3-n">0</em></h3><div class="w-list" id="m-ag3"></div></div>
+    </div>
+  </div>
+  <div class="w-page" id="m-p5">
+    <div class="w-pg-h"><i class="ti ti-door"></i><h3>Réservations de salle</h3></div>
+    <div class="ag-body">
+      <div class="w-col"><h3><i class="ti ti-sun"></i><span id="m-sa1-t">Aujourd'hui</span><em id="m-sa1-n">0</em></h3><div class="w-list" id="m-sa1"></div><div class="ag-run" id="m-sa-l" hidden></div></div>
+      <div class="w-col"><h3><i class="ti ti-calendar-week"></i>À venir · 2 semaines<em id="m-sa2-n">0</em></h3><div class="w-list" id="m-sa2"></div></div>
     </div>
   </div>
   <div class="w-page" id="m-p3">
