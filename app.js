@@ -1337,7 +1337,7 @@ function demAccept(id) {
   const x = S.dm.get(id); if (!x) return;
   if (x.kind === "salle") {
     S.agDem = id; location.hash = "agenda";
-    setTimeout(() => agOpen(null, { type: "salle", t: (x.objet || "Réservation") + (x.nom ? ` (${x.nom}${x.service ? ", " + x.service : ""})` : ""), d: x.d || today(), h: x.h || "", hf: x.hf || "", salle: x.salle || "", org: [x.nom, x.service].filter(Boolean).join(" · "), nb: x.nb || "", n: x.besoins || "", acc: true }), 60);
+    setTimeout(() => agOpen(null, { type: "salle", t: x.objet || "Réservation", d: x.d || today(), h: x.h || "", hf: x.hf || "", salle: x.salle || "", org: [x.nom, x.service].filter(Boolean).join(" · "), nb: x.nb || "", n: x.besoins || "", acc: true }), 60);
   } else {
     S.prDem = id; location.hash = "materiel";
     setTimeout(() => { $("pr-emp").value = x.nom || ""; $("pr-svc").value = x.service || ""; $("pr-usage").value = x.usage || ""; $("pr-sortie").value = x.retrait || today(); $("pr-ret").value = x.retour || ""; $("pr-notes").value = ""; drawPrDem(); pretForm(true); }, 60);
