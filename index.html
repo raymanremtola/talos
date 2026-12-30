@@ -543,6 +543,13 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
 @media(max-width:560px){.el,#txf-hist .el{grid-template-columns:minmax(0,1fr) auto}.el .ex{grid-column:1/-1;grid-row:2}.vt{flex-wrap:wrap}}
 
 .agc.mini{flex-wrap:wrap;row-gap:0}.agc.mini .tm{white-space:nowrap}.agc.mini b{flex:1 1 60%;min-width:0}#agf-accw{margin-bottom:14px}
+
+/* Congés */
+:root{--n-conge:#0e7490}.n-conge{background:var(--n-conge)}
+.cg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 0;padding:8px 16px;font-size:15px;border-radius:8px;background:light-dark(#e2f1f5,#0f2f3a)}.cg .ti{font-size:19px;color:light-dark(#0e7490,#67d3ea)}.cg>b{color:light-dark(#0e5a70,#9be3f2);margin-right:4px}.cg button{border:0;border-radius:99px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;padding:4px 12px;cursor:pointer}.cg button:hover{outline:2px solid var(--n-conge)}.cg small{font-weight:400;color:var(--mut);font-size:13.5px}
+#j-conges{margin-bottom:30px}#j-conges h3{font-size:14px;font-weight:700;color:var(--mut);margin:12px 0 2px}#j-conges h3:first-child{margin-top:0}#j-conges p{margin:0;padding:6px 0;font-size:16px}#j-conges button{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left;padding:9px 0;cursor:pointer}#j-conges button:hover{background:light-dark(#f2f6fa,#18243a)}#j-conges span{color:var(--mut);font-size:14.5px}
+#agf.conge :is(#agf-hc,.agf-ck,#agf-conf,#agf-pd,#agf-dem),#agf.conge .field:has(>:is(#agf-h,#agf-hf,#agf-s,#agf-n,.sugw>#agf-s)){display:none}#agf.conge .agf-g{grid-template-columns:1fr 1fr}#agf-cg button:disabled{opacity:.4;cursor:default}
+#agf.conge .agf-g .field{grid-column:auto}#agf.conge .agdlg-b{min-height:min(430px,62vh)}
 /* Écran d'affichage : couleurs de l'écran de l'accueil et blason en filigrane */
 .wall{--w-bg:#0a2745;--w-c1:#ffffff0f;--w-c2:#ffffff17;--w-line:#ffffff33;--w-ink:#fff;--w-mut:#d5e4f2;background:linear-gradient(168deg,#0a2745,#0c477a 55%,#0F70B7);isolation:isolate}
 .wall::before{content:"";position:absolute;z-index:-1;left:50%;top:54%;transform:translate(-50%,-50%);width:min(70vw,96vh);aspect-ratio:1;background:url(talos-embleme.svg) center/contain no-repeat;opacity:.17;filter:grayscale(1) brightness(1.7);pointer-events:none}
@@ -622,7 +629,7 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
       <section id="v-tableau" class="view">
         <div class="jour">
           <div><h2>Programme<a href="#agenda">Tout l'agenda</a></h2><div id="j-prog"></div></div>
-          <div><h2>À faire</h2><div id="j-faire"></div><div id="j-urg"><h2>Signalements prioritaires</h2><div class="rows" id="t-prio"></div></div></div>
+          <div><h2>À faire</h2><div id="j-faire"></div><h2>Congés</h2><div id="j-conges"></div><div id="j-urg"><h2>Signalements prioritaires</h2><div class="rows" id="t-prio"></div></div></div>
         </div>
       </section>
 
@@ -897,6 +904,7 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
 <dialog id="aj-dlg" aria-labelledby="aj-h"><h2 id="aj-h">Que voulez-vous ajouter ?<button type="button" class="btn ghost sm" aria-label="Fermer"><i class="ti ti-x"></i></button></h2><div class="ch">
   <button type="button" data-aj="rdv"><i class="ti ti-calendar"></i><span><b>Un rendez-vous ou un évènement</b><small>Réunion, mariage, cérémonie…</small></span></button>
   <button type="button" data-aj="salle"><i class="ti ti-door"></i><span><b>Une réservation de salle</b><small>Talos prévient si la salle est déjà prise</small></span></button>
+  <button type="button" data-aj="conge"><i class="ti ti-beach"></i><span><b>Un congé</b><small>Qui est absent, et quand</small></span></button>
   <button type="button" data-aj="travaux"><i class="ti ti-tools"></i><span><b>Des travaux</b><small>Entreprise, lieu et dates</small></span></button>
   <button type="button" data-aj="pret"><i class="ti ti-package-export"></i><span><b>Un prêt de matériel</b><small>Qui emprunte, et jusqu'à quand</small></span></button>
   <button type="button" data-aj="saisie"><i class="ti ti-tool"></i><span><b>Un signalement</b><small>Une panne ou un problème à régler</small></span></button>
@@ -914,6 +922,7 @@ details.card>summary{cursor:pointer;padding:16px 18px;font-weight:900;font-size:
       <div class="field"><label for="agf-hf">Fin</label><input id="agf-hf" type="time"></div>
     </div>
     <div class="hc" id="agf-hc" role="group" aria-label="Horaires rapides"><button type="button" data-min="30">30 min</button><button type="button" data-min="60">1 h</button><button type="button" data-min="120">2 h</button><button type="button" data-de="08:00" data-a="12:00">8h à 12h</button><button type="button" data-de="14:00" data-a="17:00">14h à 17h</button><button type="button" data-de="08:00" data-a="17:00">8h à 17h</button><button type="button" data-jour="1">Toute la journée</button></div>
+    <div class="hc" id="agf-cg" role="group" aria-label="Durée du congé" hidden><button type="button" data-dj="">Toute la journée</button><button type="button" data-dj="matin">Matin</button><button type="button" data-dj="apm">Après-midi</button></div>
     <label class="agf-ck"><input type="checkbox" id="agf-multi">Sur plusieurs jours</label>
     <div class="field" id="agf-dfw" hidden><label for="agf-df">Jusqu'au</label><input id="agf-df" type="date"></div>
     <div class="field"><label for="agf-s">Salle ou lieu</label><input id="agf-s" list="dl-salles" maxlength="80" placeholder="Choisir une salle ou écrire un lieu"></div>

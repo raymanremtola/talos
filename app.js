@@ -851,8 +851,8 @@ async function matAdd(e) {
   try { await store("mat", S.m, "hdv-mat", { id: uid("m"), nom, cat: $("mt-cat").value, createdAt: Date.now() }); $("mt-nom").value = ""; toast(`${nom} ajouté à la liste`); } catch {}
 }
 async function matDel(id) { const m = S.m.get(id); if (!m) return; if (outQty(id)) return toast(`${m.nom} est en prêt : enregistrez d'abord son retour`, "alert-triangle"); try { await store("mat", S.m, "hdv-mat", m, true); toast(`${m.nom} retiré de la liste`, "trash", () => store("mat", S.m, "hdv-mat", m).then(() => toast(`${m.nom} remis dans la liste`), () => {})); } catch {} }
-const AGT = { rdv: ["Rendez-vous", "calendar-user", "#334155", 0], salle: ["Réservation", "door", "#52606f", 1], reunion: ["Réunion", "users", "#1a5fa6", 1], mariage: ["Mariage", "heart", "#b3246f", 1], ceremonie: ["Cérémonie", "confetti", "#6d3fa9", 1], evenement: ["Évènement", "star", "#0c7560", 1], autre: ["Autre", "dots", "#52606f", 0] };
-const AG_PH = { rdv: "Ex. Rendez-vous avec l'entreprise S3M", salle: "Ex. Réunion du service urbanisme", reunion: "Ex. Réunion de service, comité de pilotage…", mariage: "Ex. Mariage de M. … et de Mme …", ceremonie: "Ex. Cérémonie des vœux, réception…", evenement: "Ex. Exposition, Noël des enfants…", autre: "Intitulé" };
+const AGT = { rdv: ["Rendez-vous", "calendar-user", "#334155", 0], salle: ["Réservation", "door", "#52606f", 1], reunion: ["Réunion", "users", "#1a5fa6", 1], mariage: ["Mariage", "heart", "#b3246f", 1], ceremonie: ["Cérémonie", "confetti", "#6d3fa9", 1], evenement: ["Évènement", "star", "#0c7560", 1], conge: ["Congé", "beach", "#0e7490", 0], autre: ["Autre", "dots", "#52606f", 0] };
+const AG_PH = { rdv: "Ex. Rendez-vous avec l'entreprise S3M", salle: "Ex. Réunion du service urbanisme", reunion: "Ex. Réunion de service, comité de pilotage…", mariage: "Ex. Mariage de M. … et de Mme …", ceremonie: "Ex. Cérémonie des vœux, réception…", evenement: "Ex. Exposition, Noël des enfants…", conge: "Prénom et nom", autre: "Intitulé" };
 const SALLES = ["Salle des mariages", "Salle d'attente des mariages", "Salle du conseil", "Salle des commissions", "Salle de réunion", "Salle maquette", "Salon d'honneur", "Salons de l'Hôtel de Ville", "Accueil"];
 const agAll = () => [...S.a.values()].filter(e => e && e.d && e.t);
 const agLong = e => !!(e.df && e.df !== e.d);
@@ -911,7 +911,7 @@ const comsDe = id => S.com.filter(c => c.res === "g-" + id).sort((a, b) => a.t -
 const comNonLus = () => S.com.filter(c => !c.vu).sort((a, b) => a.t - b.t);
 const comEvt = c => c.res?.startsWith("g-") ? S.a.get(c.res.slice(2)) : null;
 const agOuvre = e => e.ext ? "" : e.trx ? `data-tx-edit="${esc(e.id)}"` : `data-ag-open="${esc(e.id)}"`;
-const agTri = (a, b) => ((a.trx && (agLong(a) || !a.h)) - (b.trx && (agLong(b) || !b.h))) || agLong(a) - agLong(b) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
+const agTri = (a, b) => (estConge(b) - estConge(a)) || ((a.trx && (agLong(a) || !a.h)) - (b.trx && (agLong(b) || !b.h))) || agLong(a) - agLong(b) || (a.h ? 0 : 1) - (b.h ? 0 : 1) || (a.h || "").localeCompare(b.h || "") || a.t.localeCompare(b.t);
 const agTout = () => [...agAll().map(e => ({ ...e, trx: false })), ...(S.accExt || []).map(e => ({ ...e, salle: e.s, ext: true, trx: false, type: "salle" })), ...agTrx()];
 function agLigne(e, s) {
   const long = agLong(e), n = e.trx || e.ext ? [] : comsDe(e.id), nv = n.some(c => !c.vu);
@@ -923,14 +923,14 @@ function agLigne(e, s) {
 const jourTitre = s => { const td = today(), dem = addDays(td, 1); return s === td ? `<b>Aujourd'hui</b> ${jourLong(s)}` : s === dem ? `<b>Demain</b> ${jourLong(s)}` : `<b>${maj(jourLong(s))}</b>${s.slice(0, 4) !== td.slice(0, 4) && s.slice(5, 7) > "02" ? " " + s.slice(0, 4) : ""}`; };
 const deFond = (e, s) => !e.trx && agLong(e) && s > today() && s !== e.d && s !== e.df;
 const enCours = l => l.length ? `<p class="fond">Toujours en cours : ${l.map(e => e.ext ? esc(titreDe(e)) : `<button type="button" ${agOuvre(e)}>${esc(titreDe(e))}</button>`).join(" · ")}</p>` : "";
-const agJour = (s, l, vide) => `<section class="jr${s === today() ? " auj" : ""}"><h3><span>${jourTitre(s)}</span><button type="button" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${esc(jourLong(s))}" title="Ajouter ce jour-là"><i class="ti ti-plus"></i></button></h3>${l.filter(e => !deFond(e, s)).sort(agTri).map(e => agLigne(e, s)).join("") + enCours(l.filter(e => deFond(e, s))) || `<p class="rien">${vide || "Rien de prévu."}</p>`}</section>`;
+const agJour = (s, l0, vide, l = l0.filter(e => !estConge(e))) => `<section class="jr${s === today() ? " auj" : ""}"><h3><span>${jourTitre(s)}</span><button type="button" data-ag-new="" data-ag-date="${s}" aria-label="Ajouter le ${esc(jourLong(s))}" title="Ajouter ce jour-là"><i class="ti ti-plus"></i></button></h3>${congeLigne(l0.filter(estConge), s)}${l.filter(e => !deFond(e, s)).sort(agTri).map(e => agLigne(e, s)).join("") + enCours(l.filter(e => deFond(e, s))) || (S.agNat === "conge" && S.view === "agenda" ? "" : `<p class="rien">${vide || (l0.length ? "Rien d'autre de prévu." : "Rien de prévu.")}</p>`)}</section>`;
 function agJours(L, de, max) {
   const fin = L.reduce((m, e) => (e.df || e.d) > m ? (e.df || e.d) : m, de), r = [];
   for (let s = de, i = 0; s <= fin && r.length <= max && i < 800; s = addDays(s, 1), i++) { const l = L.filter(e => agOn(e, s)); if (l.some(e => !deFond(e, s) || s === de) || s === today()) r.push([s, l]); }
   return r;
 }
 function agChip(e, mini) {
-  return `<button type="button" class="agc${mini ? " mini" : ""}" ${agOuvre(e)} style="--c:var(--n-${natOf(e)})" title="${esc(NATS[natOf(e)] + " · " + e.t + (agPlace(e) ? " · " + agPlace(e) : ""))}">${mini ? "" : puce(e)}<span class="tm">${esc(e.h ? hAff(e.h) + (e.hf ? (mini ? "-" : " à ") + hAff(e.hf) : "") : "")}</span><b>${esc(titreDe(e))}</b>${!mini && agPlace(e) ? `<small>${esc(agPlace(e))}</small>` : ""}</button>`;
+  return `<button type="button" class="agc${mini ? " mini" : ""}" ${agOuvre(e)} style="--c:var(--n-${natOf(e)})" title="${esc(NATS[natOf(e)] + " · " + e.t + (agPlace(e) ? " · " + agPlace(e) : ""))}">${mini ? "" : puce(e)}<span class="tm">${esc(e.h ? hAff(e.h) + (e.hf ? (mini ? "-" : " à ") + hAff(e.hf) : "") : DJ[e.dj] || "")}</span><b>${esc(titreDe(e))}</b>${!mini && agPlace(e) ? `<small>${esc(agPlace(e))}</small>` : ""}</button>`;
 }
 function renderMessages() {
   const l = comNonLus(); $("cnt-com").hidden = !l.length; $("cnt-com").textContent = l.length;
@@ -944,7 +944,7 @@ function drawAgComs() {
 function renderAgenda() {
   renderMessages();
   const td = today(), q = norm($("ag-q").value.trim()), jours = S.agMode === "liste" || q;
-  const L = agTout().filter(e => (!S.agNat || natOf(e) === S.agNat) && (!q || norm([e.t, agPlace(e), e.org, e.qui].join(" ")).includes(q)));
+  const L = agTout().filter(e => (!S.agNat || natOf(e) === S.agNat) && (!q || norm([NATS[natOf(e)], e.t, agPlace(e), e.org, e.qui].join(" ")).includes(q)));
   const nats = [...new Set(agTout().map(natOf))];
   $("ag-nat").innerHTML = '<option value="">Tout afficher</option>' + Object.entries(NATS).filter(([k]) => nats.includes(k) || k === S.agNat).map(([k, l]) => `<option value="${k}"${k === S.agNat ? " selected" : ""}>${esc(l)}</option>`).join("");
   document.querySelectorAll("#ag-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.agMode === S.agMode));
@@ -969,7 +969,7 @@ function renderAgenda() {
   $("ag-per").textContent = per; $("ag-main").innerHTML = html;
 }
 function renderJour() {
-  const td = today(), L = agTout(), r = agJours(L, td, 3).slice(0, 3);
+  renderConges(); const td = today(), L = agTout(), r = agJours(L, td, 3).slice(0, 3);
   $("j-prog").innerHTML = r.map(([s, l]) => agJour(s, l, "Rien de prévu aujourd'hui.")).join("");
   const dm = [...S.dm.values()].filter(x => x.statut === "nouvelle").length, ms = comNonLus().length, nv = sigs().filter(t => t.statut === "nouveau").length, ev = all().filter(t => isEvt(t) && t.statut === "nouveau" && !t.assign).length;
   const late = [...S.p.values()].filter(p => pretOpen(p) && pretLate(p)).length, tr = agTrx().filter(t => t.df >= td && !t.qui).length, pk = S.pk || 0, rr = regRetard().length, s = n => n > 1 ? "s" : "";
@@ -1079,6 +1079,41 @@ function renderSallesWall() {
   $("m-sa2-n").textContent = c;
   wFill("m-sa2", L, e => e.hdr ? `<div class="agd">${esc(e.hdr)}</div>` : row(e), "Aucune réservation dans les 2 semaines", "calendar-check");
 }
+const estConge = e => !e.trx && !e.ext && e.type === "conge";
+const DJ = { matin: "matin", apm: "après-midi" };
+const congeDates = e => { const f = s => dISO(s).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).replace(/ 1 /, " 1er "); return agLong(e) ? `du ${f(e.d)} au ${f(e.df)}` : f(e.d) + (e.dj ? ", " + DJ[e.dj] : ""); };
+const congeLigne = (l, s) => l.length ? `<p class="cg"><i class="ti ti-beach"></i><b>En congé</b>${l.sort((a, b) => a.t.localeCompare(b.t)).map(e => `<button type="button" ${agOuvre(e)}>${esc(e.t)}${e.dj ? ` <small>${DJ[e.dj]}</small>` : agLong(e) ? ` <small>${s === e.df ? "dernier jour" : "jusqu'au " + dISO(e.df).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(/^1 /, "1er ")}</small>` : ""}</button>`).join("")}</p>` : "";
+function renderConges() {
+  const td = today(), dim = addDays(monday(td), 6), C = agAll().filter(e => estConge(e) && (e.df || e.d) >= td).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
+  const li = e => `<button type="button" ${agOuvre(e)}><b>${esc(e.t)}</b><span>${esc(congeDates(e))}</span></button>`, bloc = (t, l, vide) => l.length || vide ? `<h3>${t}</h3>${l.map(li).join("") || `<p>${vide}</p>`}` : "";
+  $("j-conges").innerHTML = bloc("Aujourd'hui", C.filter(e => e.d <= td), "Personne en congé") + bloc("Plus tard cette semaine", C.filter(e => e.d > td && e.d <= dim)) + bloc("Ensuite", C.filter(e => e.d > dim && e.d <= addDays(td, 35)).slice(0, 8));
+}
+function congeNoms(q) {
+  const m = new Map(); for (const n of [...agAll().filter(estConge).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(e => e.t), ...Object.keys(S.cfg.membres || {}), me()]) if (n && !m.has(norm(n))) m.set(norm(n), n);
+  return [...m.values()].filter(n => norm(n).includes(norm(q))).slice(0, 8).map(nom => ({ nom }));
+}
+function congeForm(dj) {
+  const c = $("agf").dataset.type === "conge"; $("agf").classList.toggle("conge", c);
+  document.querySelector('label[for="agf-t"]').textContent = c ? "Qui est en congé ?" : "Intitulé"; document.querySelector('label[for="agf-d"]').textContent = c ? "Du" : "Date"; document.querySelector('label[for="agf-df"]').textContent = c ? "Au (inclus)" : "Jusqu'au";
+  if (c) (document.querySelector("#agf .agf-g")).append($("agf-dfw")); else $("agf-multi").closest("label").after($("agf-dfw"));
+  $("agf-dfw").hidden = !c && !$("agf-multi").checked; $("agf-cg").hidden = !c;
+  if (dj !== undefined) $("agf-cg").dataset.dj = dj || ""; congeMaj();
+}
+function congeMaj() {
+  const b = $("agf-cg"), long = $("agf-df").value > $("agf-d").value; if (long) b.dataset.dj = "";
+  b.querySelectorAll("button").forEach(x => { x.setAttribute("aria-pressed", String(x.dataset.dj === (b.dataset.dj || ""))); x.disabled = long && !!x.dataset.dj; });
+}
+$("agf-cg").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { $("agf-cg").dataset.dj = b.dataset.dj; congeMaj(); } });
+for (const i of ["agf-d", "agf-df"]) $(i).addEventListener("input", congeMaj);
+function congeVal() {
+  const d = $("agf-d").value, f = $("agf-df").value;
+  return { type: "conge", t: cleanName($("agf-t").value).slice(0, 80), d, df: f > d ? f : d, dj: f > d ? "" : $("agf-cg").dataset.dj || "", h: "", hf: "", salle: "", lieu: "", org: "", nb: "", n: "", log: "", acc: false };
+}
+function congeRefus(o) {
+  if (!o.t) return "Indiquez qui est en congé"; if (!o.d) return "Indiquez la date"; const f = $("agf-df").value; if (f && f < o.d) return "La date de fin est avant la date de début";
+  const x = agAll().find(e => estConge(e) && e.id !== S.agEdit && norm(e.t) === norm(o.t) && e.d <= o.df && (e.df || e.d) >= o.d && !(e.dj && o.dj && e.dj !== o.dj)); return x ? `${x.t} est déjà en congé ${agLong(x) ? "" : "le "}${congeDates(x)}` : "";
+}
+propose($("agf-t"), v => $("agf").dataset.type === "conge" ? congeNoms(v) : []);
 function agOpen(id, preset) {
   const e = id ? S.a.get(id) : null; if (id && !e) return;
   S.agEdit = e ? id : null; S.agForce = "";
@@ -1096,10 +1131,11 @@ function agOpen(id, preset) {
   $("agf-meta").textContent = e?.by ? `Modifié par ${e.by}${e.updatedAt ? " le " + new Date(e.updatedAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}` : e?.src || S.agMeta.source && e ? "Repris de l'ancien agenda" : "";
   const dm = S.agDem ? S.dm.get(S.agDem) : null;
   $("agf-dem").hidden = !dm; if (dm) $("agf-dem").innerHTML = `<i class="ti ti-inbox"></i><span>Demande reçue par QR code de <b>${esc(dm.nom)}</b>${dm.service ? " (" + esc(dm.service) + ")" : ""}. Elle sera marquée « acceptée » à l'enregistrement.</span>`;
-  drawAgTasks(); agCheck(); $("agf-save").innerHTML = '<i class="ti ti-check"></i>Enregistrer';
+  drawAgTasks(); agCheck(); congeForm(o.dj); if (o.type === "conge") $("agf-df").value = agLong(o) ? o.df : ""; congeMaj(); $("agf-save").innerHTML = '<i class="ti ti-check"></i>Enregistrer';
   if (!$("ag-dlg").open) $("ag-dlg").showModal(); setTimeout(() => $("agf-t").focus(), 30);
 }
 function agVal() {
+  if ($("agf").dataset.type === "conge") return congeVal();
   const v = id => $(id).value.trim(), d = v("agf-d"), multi = $("agf-multi").checked, df = multi && v("agf-df") > d ? v("agf-df") : d, s = cleanName(v("agf-s"));
   return { type: $("agf").dataset.type || "rdv", t: v("agf-t").replace(/\s+/g, " ").slice(0, 160), d, h: v("agf-h"), hf: v("agf-hf"), df, salle: s, lieu: s, org: cleanName(v("agf-org")), nb: Math.max(0, Math.round(+v("agf-nb") || 0)) || "", n: v("agf-n").slice(0, 500), log: $("agf-log").value.trim().slice(0, 2000), acc: $("agf-acc").checked };
 }
@@ -1116,13 +1152,13 @@ function agSetType(k) {
   document.querySelectorAll("#agf-ty button").forEach(b => b.setAttribute("aria-pressed", b.dataset.agfTy === k));
   $("agf-t").placeholder = AG_PH[k] || "";
   if (!S.agEdit && AGT[prev]?.[3] !== AGT[k][3]) $("agf-acc").checked = !!AGT[k][3];
-  agCheck();
+  congeForm(); agCheck();
 }
 async function agSave(ev) {
-  ev.preventDefault(); const o = agVal();
+  ev.preventDefault(); const o = agVal(), cg = o.type === "conge"; if (cg) { const r = congeRefus(o); if (r) return toast(r, "alert-triangle"); }
   if (!o.t || !o.d) return toast("Indiquez au moins l'intitulé et la date", "alert-triangle");
   if (o.h && o.hf && o.hf <= o.h && o.df === o.d) return toast("L'heure de fin est avant l'heure de début", "alert-triangle");
-  if (!o.h && !HOR.agf.jour) { $("agf-hc").classList.add("manque"); $("agf-h").focus(); return toast("Indiquez l'heure, ou choisissez « Toute la journée »", "alert-triangle"); }
+  if (!cg && !o.h && !HOR.agf.jour) { $("agf-hc").classList.add("manque"); $("agf-h").focus(); return toast("Indiquez l'heure, ou choisissez « Toute la journée »", "alert-triangle"); }
   if (o.acc && !o.salle) { $("agf-s").focus(); return toast("Indiquez la salle pour l'afficher sur l'écran de l'accueil", "alert-triangle"); }
   const c = agCheck(), sig = JSON.stringify([o.salle, o.d, o.df, o.h, o.hf]);
   if (c.length && S.agForce !== sig) { S.agForce = sig; $("agf-save").innerHTML = '<i class="ti ti-alert-triangle"></i>Enregistrer quand même'; return toast("Conflit de salle : vérifiez, puis cliquez à nouveau pour enregistrer quand même", "alert-triangle"); }
@@ -1366,7 +1402,7 @@ function wFill(id, items, card, none, ico) {
   SCR.delete(id); el.innerHTML = `<div class="w-none"><i class="ti ti-${ico}"></i>${none}</div>`;
 }
 function renderAgWall() {
-  const td = today(), n = new Date(), hm = pad(n.getHours()) + ":" + pad(n.getMinutes()), A = agAll();
+  const td = today(), n = new Date(), hm = pad(n.getHours()) + ":" + pad(n.getMinutes()), A = agAll().filter(e => !estConge(e));
   $("m-ag-t").textContent = S.agMeta.titre || "Agenda";
   const fmtL = s => dISO(s).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   const run = A.filter(e => agLong(e) && e.d <= td && e.df >= td).sort(agSort);
